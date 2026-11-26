@@ -16,6 +16,8 @@ DOCKER_COMPOSE := docker-compose
 GO_GENERATE := go generate ./internal/...
 GO_TEST := go test ./internal/...
 BUILD_RESET := go build -o ./cmd/reset/reset ./cmd/reset
+STATIC_LINT := go build -o ./cmd/staticlint/staticlint ./cmd/staticlint && ./cmd/staticlint/staticlint ./...
+
 
 #номер инкремента
 iter ?=
@@ -35,6 +37,7 @@ help: ## Показать справку
 .PHONY: test-cover
 test-cover: ## Запустить проверку покрытия тестами
 	@echo "$(GREEN)=== Running tests ===$(NC)"
+	@${STATIC_LINT}
 	@${BUILD_RESET}
 	@${GO_TEST} -cover
 	@echo "$(GREEN)✅ Tests completed$(NC)"
@@ -42,6 +45,7 @@ test-cover: ## Запустить проверку покрытия тестам
 .PHONY: test
 test: ## Запустить локальные тесты
 	@echo "$(GREEN)=== Running tests ===$(NC)"
+	@${STATIC_LINT}
 	@${BUILD_RESET}
 	@${GO_GENERATE}
 	@${GO_TEST}
@@ -50,6 +54,7 @@ test: ## Запустить локальные тесты
 .PHONY: test-c
 test-c: ## Запустить тесты без кэширования
 	@echo "$(GREEN)=== Running tests (verbose) ===$(NC)"
+	@${STATIC_LINT}
 	@${BUILD_RESET}
 	@${GO_GENERATE}
 	@${GO_TEST} -count=1
@@ -58,6 +63,7 @@ test-c: ## Запустить тесты без кэширования
 .PHONY: test-v
 test-v: ## Запустить тесты с подробным выводом
 	@echo "$(GREEN)=== Running tests (verbose) ===$(NC)"
+	@${STATIC_LINT}
 	@${BUILD_RESET}
 	@${GO_GENERATE}
 	@${GO_TEST} -v
@@ -66,6 +72,7 @@ test-v: ## Запустить тесты с подробным выводом
 .PHONY: test-vс
 test-vc: ## Запустить тесты с подробным выводом без кэширования
 	@echo "$(GREEN)=== Running tests (verbose) ===$(NC)"
+	@${STATIC_LINT}
 	@${BUILD_RESET}
 	@${GO_GENERATE}
 	@${GO_TEST} -v -count=1
@@ -74,6 +81,7 @@ test-vc: ## Запустить тесты с подробным выводом �
 .PHONY: test-vr
 test-vr: ## Запустить тесты с подробным выводом без кэширования с проверкой race detection
 	@echo "$(GREEN)=== Running tests (race detection) ===$(NC)"
+	@${STATIC_LINT}
 	@${BUILD_RESET}
 	@${GO_GENERATE}
 	@${GO_TEST} -v -race
@@ -82,6 +90,7 @@ test-vr: ## Запустить тесты с подробным выводом �
 .PHONY: test-iter
 test-iter: ## Запустить тесты практикума (make test-iter iter=номер_задания)
 	@echo "$(GREEN)=== Running tests (practicum) ===$(NC)"
+	@${STATIC_LINT}
 	@${BUILD_RESET}
 	@go build -o ./cmd/server/server ./cmd/server/*.go \
 	&& go build -o ./cmd/agent/agent ./cmd/agent/*.go \
@@ -101,6 +110,7 @@ test-iter: ## Запустить тесты практикума (make test-iter
 .PHONY: test-iter10x
 test-iter10x: ## Запустить тесты практикума с 10 по 14 задание, они идут с БД (make test-iter10x iter=номер_задания)
 	@echo "$(GREEN)=== Running tests (practicum) ===$(NC)"
+	@${STATIC_LINT}
 	@${BUILD_RESET}
 	@go build -o ./cmd/server/server ./cmd/server/*.go \
 	&& go build -o ./cmd/agent/agent ./cmd/agent/*.go \
