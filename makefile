@@ -92,8 +92,16 @@ test-iter: ## Запустить тесты практикума (make test-iter
 	@echo "$(GREEN)=== Running tests (practicum) ===$(NC)"
 	@${STATIC_LINT}
 	@${BUILD_RESET}
-	@go build -o ./cmd/server/server ./cmd/server/*.go \
-	&& go build -o ./cmd/agent/agent ./cmd/agent/*.go \
+	@go build -ldflags "\
+        	-X main.buildVersion=v1.0.0 \
+        	-X main.buildDate=$(date -u +%Y-%m-%dT%H:%M:%SZ) \
+        	-X main.buildCommit=$(git rev-parse --short HEAD)" \
+        	-o ./cmd/server/server ./cmd/server \
+	&& go build -ldflags "\
+          	-X main.buildVersion=v1.0.0 \
+          	-X main.buildDate=$(date -u +%Y-%m-%dT%H:%M:%SZ) \
+          	-X main.buildCommit=$(git rev-parse --short HEAD)" \
+          	-o ./cmd/agent/agent ./cmd/agent \
 	&& SERVER_PORT=8080 \
 	&& ADDRESS="localhost:$${SERVER_PORT}" \
 	&& TEMP_FILE="iter9.json" \
@@ -112,8 +120,16 @@ test-iter10x: ## Запустить тесты практикума с 10 по 1
 	@echo "$(GREEN)=== Running tests (practicum) ===$(NC)"
 	@${STATIC_LINT}
 	@${BUILD_RESET}
-	@go build -o ./cmd/server/server ./cmd/server/*.go \
-	&& go build -o ./cmd/agent/agent ./cmd/agent/*.go \
+	@go build -ldflags "\
+			-X main.buildVersion=v1.0.0 \
+			-X main.buildDate=$(date -u +%Y-%m-%dT%H:%M:%SZ) \
+			-X main.buildCommit=$(git rev-parse --short HEAD)" \
+			-o ./cmd/server/server ./cmd/server \
+	&& go build -ldflags "\
+			-X main.buildVersion=v1.0.0 \
+			-X main.buildDate=$(date -u +%Y-%m-%dT%H:%M:%SZ) \
+			-X main.buildCommit=$(git rev-parse --short HEAD)" \
+			-o ./cmd/agent/agent ./cmd/agent \
 	&& SERVER_PORT=8080 \
 	&& ADDRESS="localhost:$${SERVER_PORT}" \
 	&& TEMP_FILE="iter9.json" \

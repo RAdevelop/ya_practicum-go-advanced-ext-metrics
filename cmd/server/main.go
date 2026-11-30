@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"flag"
+	"fmt"
 	"net/http"
 	_ "net/http/pprof"
 	"os"
@@ -26,6 +27,12 @@ import (
 	"github.com/RAdevelop/ya_practicum-go-advanced-ext-metrics/internal/service/snapshot"
 )
 
+var (
+	buildVersion string
+	buildDate    string
+	buildCommit  string
+)
+
 type serverFlags struct {
 	address          *string
 	storeInterval    *uint
@@ -39,6 +46,8 @@ type serverFlags struct {
 }
 
 func main() {
+
+	printBuildInfo()
 
 	logApp := logger.New()
 	logApp.Info("service starting")
@@ -283,4 +292,17 @@ func closeAuditorSubscribers(auditors []audit.Auditor, logger logger.Logger) {
 	if len(auditors) > 0 {
 		logger.Info("auditors closed")
 	}
+}
+
+func printBuildInfo() {
+	fmt.Printf("Build version: %s\n", orNA(buildVersion))
+	fmt.Printf("Build date: %s\n", orNA(buildDate))
+	fmt.Printf("Build commit: %s\n", orNA(buildCommit))
+}
+
+func orNA(s string) string {
+	if s == "" {
+		return "N/A"
+	}
+	return s
 }
