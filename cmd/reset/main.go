@@ -194,14 +194,12 @@ func writeFieldReset(buf *bytes.Buffer, recv, fieldName string, typ ast.Expr) {
 		}
 
 	case *ast.StarExpr:
-		// указатель
-		if isPrimitive(t.X) {
-			// *int, *string, *bool
-			_, _ = fmt.Fprintf(buf, "if %s != nil {\n*%s = %s\n}\n", access, access, derefZero(t.X))
-		} else {
-			// *struct, *named type — вызываем Reset у значения
-			_, _ = fmt.Fprintf(buf, "if %s != nil {\nif resetter, ok := any(%s).(interface{ Reset() }); ok {\nresetter.Reset()\n}\n}\n", access, access)
-		}
+		// Указатель: применяем правила сброса к разыменованному значению.
+		// Разыменование оборачивается в скобки, чтобы `*p[:0]` не разбиралось
+		// как `*(p[:0])`, а `*p[i]` — как `*(p[i])`.
+		_, _ = fmt.Fprintf(buf, "if %s != nil {\n", access)
+		writeDerefReset(buf, "(*"+access+")", t.X)
+		buf.WriteString("}\n")
 
 	case *ast.ArrayType:
 		// слайс или массив
@@ -210,7 +208,7 @@ func writeFieldReset(buf *bytes.Buffer, recv, fieldName string, typ ast.Expr) {
 			_, _ = fmt.Fprintf(buf, "%s = %s[:0]\n", access, access)
 		} else {
 			// массив фиксированной длины: обнуляем поэлементно
-			_, _ = fmt.Fprintf(buf, "for i := range %s {\n%s[i] = %s\n}\n", access, access, zeroValueForExpr(t.Elt))
+			_, _ = fmt.Fprintf(buf, "for i := range %s {\n%s[i] = %s\n}\n", access, access, zeroExpr(t.Elt))
 		}
 
 	case *ast.MapType:
@@ -230,8 +228,60 @@ func writeFieldReset(buf *bytes.Buffer, recv, fieldName string, typ ast.Expr) {
 	}
 }
 
-// zeroValueForExpr возвращает выражение нулевого значения для простого типа.
-func zeroValueForExpr(e ast.Expr) string {
+// writeDerefReset генерирует сброс уже разыменованного значения.
+// accessExpr — выражение для доступа к значению, уже обёрнутое в скобки
+// там, где это нужно для приоритета операций (например, "(*s.f)").
+// typ — тип разыменованного значения (t.X из *ast.StarExpr).
+func writeDerefReset(buf *bytes.Buffer, accessExpr string, typ ast.Expr) {
+	switch t := typ.(type) {
+	case *ast.Ident:
+		switch t.Name {
+		case "int", "int8", "int16", "int32", "int64",
+			"uint", "uint8", "uint16", "uint32", "uint64", "uintptr",
+			"float32", "float64", "complex64", "complex128",
+			"byte", "rune":
+			_, _ = fmt.Fprintf(buf, "%s = 0\n", accessExpr)
+		case "string":
+			_, _ = fmt.Fprintf(buf, "%s = \"\"\n", accessExpr)
+		case "bool":
+			_, _ = fmt.Fprintf(buf, "%s = false\n", accessExpr)
+		default:
+			// именованный тип: возможно, у него есть Reset
+			_, _ = fmt.Fprintf(buf, "if resetter, ok := any(&%s).(interface{ Reset() }); ok {\nresetter.Reset()\n}\n", accessExpr)
+		}
+
+	case *ast.StarExpr:
+		// **T: рекурсивно разыменовываем, снова оборачивая в скобки
+		_, _ = fmt.Fprintf(buf, "if %s != nil {\n", accessExpr)
+		writeDerefReset(buf, "(*"+accessExpr+")", t.X)
+		buf.WriteString("}\n")
+
+	case *ast.ArrayType:
+		if t.Len == nil {
+			// *[]T: сбрасываем содержимое слайса
+			_, _ = fmt.Fprintf(buf, "%s = %s[:0]\n", accessExpr, accessExpr)
+		} else {
+			// *[N]T: поэлементно
+			_, _ = fmt.Fprintf(buf, "for i := range %s {\n%s[i] = %s\n}\n", accessExpr, accessExpr, zeroExpr(t.Elt))
+		}
+
+	case *ast.MapType:
+		// *map[K]V: очищаем мапу
+		_, _ = fmt.Fprintf(buf, "clear(%s)\n", accessExpr)
+
+	case *ast.StructType:
+		_, _ = fmt.Fprintf(buf, "if resetter, ok := any(&%s).(interface{ Reset() }); ok {\nresetter.Reset()\n}\n", accessExpr)
+
+	case *ast.InterfaceType:
+		_, _ = fmt.Fprintf(buf, "if resetter, ok := %s.(interface{ Reset() }); ok && %s != nil {\nresetter.Reset()\n}\n", accessExpr, accessExpr)
+
+	default:
+		_, _ = fmt.Fprintf(buf, "// TODO: unknown deref type %T\n", typ)
+	}
+}
+
+// zeroExpr возвращает выражение нулевого значения для типа.
+func zeroExpr(e ast.Expr) string {
 	if id, ok := e.(*ast.Ident); ok {
 		switch id.Name {
 		case "string":
@@ -241,34 +291,4 @@ func zeroValueForExpr(e ast.Expr) string {
 		}
 	}
 	return "0"
-}
-
-func isPrimitive(e ast.Expr) bool {
-	id, ok := e.(*ast.Ident)
-	if !ok {
-		return false
-	}
-	switch id.Name {
-	case "int", "int8", "int16", "int32", "int64",
-		"uint", "uint8", "uint16", "uint32", "uint64", "uintptr",
-		"float32", "float64", "complex64", "complex128",
-		"byte", "rune":
-		return true
-	}
-	return false
-}
-
-func derefZero(e ast.Expr) string {
-	id, ok := e.(*ast.Ident)
-	if !ok {
-		return "nil"
-	}
-	switch id.Name {
-	case "string":
-		return `""`
-	case "bool":
-		return "false"
-	default:
-		return "0"
-	}
 }

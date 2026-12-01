@@ -9,10 +9,10 @@ func (m *Metrics) Reset() {
 	m.ID = ""
 	m.MType = ""
 	if m.Delta != nil {
-		*m.Delta = 0
+		(*m.Delta) = 0
 	}
 	if m.Value != nil {
-		*m.Value = 0
+		(*m.Value) = 0
 	}
 	m.Hash = ""
 }
