@@ -8,8 +8,6 @@ import (
 	"golang.org/x/tools/go/analysis"
 )
 
-const modulePrefix = "github.com/RAdevelop/ya_practicum-go-advanced-ext-metrics/"
-
 // noExitAnalyzer запрещает прямой вызов os.Exit в функции main пакета main.
 //
 // Почему: os.Exit не выполняет defer-функции, не даёт graceful shutdown,
