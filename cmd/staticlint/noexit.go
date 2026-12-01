@@ -2,6 +2,7 @@ package main
 
 import (
 	"go/ast"
+	"go/types"
 	"strings"
 
 	"golang.org/x/tools/go/analysis"
@@ -31,18 +32,7 @@ func runNoExit(pass *analysis.Pass) (any, error) {
 		return nil, nil
 	}
 
-	// проверяем только пакеты нашего модуля
-	if !strings.HasPrefix(pass.Pkg.Path(), modulePrefix) {
-		return nil, nil
-	}
-
 	for _, file := range pass.Files {
-		// Проверяем, что os импортирован в этом файле.
-		osName, ok := findImportName(file, "os")
-		if !ok {
-			continue
-		}
-
 		for _, decl := range file.Decls {
 			fn, ok := decl.(*ast.FuncDecl)
 			if !ok {
@@ -59,22 +49,13 @@ func runNoExit(pass *analysis.Pass) (any, error) {
 					return true
 				}
 
-				sel, ok := call.Fun.(*ast.SelectorExpr)
-				if !ok {
+				if !isOsExit(pass.TypesInfo, call.Fun) {
 					return true
 				}
 
-				ident, ok := sel.X.(*ast.Ident)
-				if !ok {
-					return true
-				}
-
-				// os.Exit — с учётом возможного алиаса пакета os.
-				if ident.Name == osName && sel.Sel.Name == "Exit" {
-					pass.Reportf(call.Pos(),
-						"прямой вызов os.Exit в main.main запрещён: "+
-							"используйте return с кодом ошибки или log.Fatal через обёртку")
-				}
+				pass.Reportf(call.Pos(),
+					"прямой вызов os.Exit в main.main запрещён: "+
+						"используйте return с кодом ошибки или log.Fatal через обёртку")
 				return true
 			})
 		}
@@ -83,32 +64,55 @@ func runNoExit(pass *analysis.Pass) (any, error) {
 	return nil, nil
 }
 
-// findImportName возвращает имя, под которым импортирован пакет path,
-// и признак, что пакет действительно импортирован.
-// Учитывает алиасы (`import foo "os"`) и точечный импорт.
-func findImportName(file *ast.File, path string) (string, bool) {
-	for _, imp := range file.Imports {
-		importPath := strings.Trim(imp.Path.Value, `"`)
-		if importPath != path {
-			continue
-		}
-
-		// import "os" — имя "os"
-		// import foo "os" — имя "foo"
-		// import . "os" — имя ".", нужно искать вызовы без квалификатора
-		// import _ "os" — пакет не используется напрямую
-		if imp.Name == nil {
-			return path, true
-		}
-		switch imp.Name.Name {
-		case "_":
-			return "", false
-		case ".":
-			// точечный импорт: os.Exit вызывается как Exit()
-			return ".", true
-		default:
-			return imp.Name.Name, true
-		}
+// isOsExit определяет, что выражение fun ссылается именно на os.Exit.
+// Работает для:
+//   - os.Exit(...) — *ast.SelectorExpr;
+//   - Exit(...)    — *ast.Ident (точечный импорт import . "os").
+//
+// Не срабатывает при затенении: если os — локальная переменная или
+// метод локального типа, TypesInfo вернёт не *types.Func из пакета "os".
+func isOsExit(info *types.Info, fun ast.Expr) bool {
+	// Точечный импорт: fun — *ast.Ident("Exit").
+	if ident, ok := fun.(*ast.Ident); ok {
+		return isOsExitFunc(info.Uses[ident])
 	}
-	return "", false
+
+	// Квалифицированный вызов: fun — *ast.SelectorExpr (os.Exit).
+	sel, ok := fun.(*ast.SelectorExpr)
+	if !ok {
+		return false
+	}
+
+	// Проверяем, что sel.Sel ссылается на os.Exit.
+	if !isOsExitFunc(info.Uses[sel.Sel]) {
+		return false
+	}
+
+	// Дополнительно: убеждаемся, что sel.X — имя пакета "os",
+	// а не локальная переменная с методом Exit.
+	xIdent, ok := sel.X.(*ast.Ident)
+	if !ok {
+		return false
+	}
+	pkgName, ok := info.Uses[xIdent]
+	if !ok {
+		return false
+	}
+	if _, isPkg := pkgName.(*types.PkgName); !isPkg {
+		return false
+	}
+
+	return true
+}
+
+// isOsExitFunc проверяет, что объект — функция Exit из пакета "os".
+func isOsExitFunc(obj types.Object) bool {
+	if obj == nil {
+		return false
+	}
+	fn, ok := obj.(*types.Func)
+	if !ok {
+		return false
+	}
+	return fn.Pkg() != nil && fn.Pkg().Path() == "os" && fn.Name() == "Exit"
 }
