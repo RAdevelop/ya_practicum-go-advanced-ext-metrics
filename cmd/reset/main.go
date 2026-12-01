@@ -204,13 +204,13 @@ func writeFieldReset(buf *bytes.Buffer, recv, fieldName string, typ ast.Expr) {
 		}
 
 	case *ast.ArrayType:
-		// *ast.ArrayType — и слайс ([]T, Len == nil), и массив ([N]T, Len != nil).
+		// слайс или массив
 		if t.Len == nil {
 			// слайс: обрезаем по длине
 			_, _ = fmt.Fprintf(buf, "%s = %s[:0]\n", access, access)
 		} else {
-			// массив: сбрасываем каждый элемент по правилам для типа элемента.
-			writeArrayReset(buf, access, t.Elt)
+			// массив фиксированной длины: обнуляем поэлементно
+			_, _ = fmt.Fprintf(buf, "for i := range %s {\n%s[i] = %s\n}\n", access, access, zeroValueForExpr(t.Elt))
 		}
 
 	case *ast.MapType:
@@ -230,67 +230,45 @@ func writeFieldReset(buf *bytes.Buffer, recv, fieldName string, typ ast.Expr) {
 	}
 }
 
-// writeArrayReset генерирует сброс элементов массива.
-// Для массива примитивов используется range с индексом:
-//
-//	for i := range access {
-//	    access[i] = zero
-//	}
-//
-// Для массива структур — вызов Reset() у каждого элемента.
-func writeArrayReset(buf *bytes.Buffer, access string, elt ast.Expr) {
-	idx := "i" + recvSuffix(access)
-	_, _ = fmt.Fprintf(buf, "for %s := range %s {\n", idx, access)
-
-	switch e := elt.(type) {
-	case *ast.Ident:
-		switch e.Name {
-		case "int", "int8", "int16", "int32", "int64",
-			"uint", "uint8", "uint16", "uint32", "uint64", "uintptr",
-			"float32", "float64", "complex64", "complex128",
-			"byte", "rune":
-			_, _ = fmt.Fprintf(buf, "%s[%s] = 0\n", access, idx)
+// zeroValueForExpr возвращает выражение нулевого значения для простого типа.
+func zeroValueForExpr(e ast.Expr) string {
+	if id, ok := e.(*ast.Ident); ok {
+		switch id.Name {
 		case "string":
-			_, _ = fmt.Fprintf(buf, "%s[%s] = \"\"\n", access, idx)
+			return `""`
 		case "bool":
-			_, _ = fmt.Fprintf(buf, "%s[%s] = false\n", access, idx)
-		default:
-			_, _ = fmt.Fprintf(buf, "if resetter, ok := any(&%s[%s]).(interface{ Reset() }); ok {\nresetter.Reset()\n}\n", access, idx)
+			return "false"
 		}
-
-	case *ast.StarExpr:
-		if isPrimitive(e.X) {
-			_, _ = fmt.Fprintf(buf, "if %s[%s] != nil {\n*%s[%s] = %s\n}\n", access, idx, access, idx, derefZero(e.X))
-		} else {
-			_, _ = fmt.Fprintf(buf, "if %s[%s] != nil {\nif resetter, ok := any(%s[%s]).(interface{ Reset() }); ok {\nresetter.Reset()\n}\n}\n", access, idx, access, idx)
-		}
-
-	case *ast.ArrayType:
-		if e.Len == nil {
-			_, _ = fmt.Fprintf(buf, "%s[%s] = %s[%s][:0]\n", access, idx, access, idx)
-		} else {
-			// массив внутри массива — рекурсивно
-			writeArrayReset(buf, access+"["+idx+"]", e.Elt)
-		}
-
-	case *ast.MapType:
-		_, _ = fmt.Fprintf(buf, "clear(%s[%s])\n", access, idx)
-
-	case *ast.StructType:
-		_, _ = fmt.Fprintf(buf, "if resetter, ok := any(&%s[%s]).(interface{ Reset() }); ok {\nresetter.Reset()\n}\n", access, idx)
-
-	case *ast.InterfaceType:
-		_, _ = fmt.Fprintf(buf, "if resetter, ok := %s[%s].(interface{ Reset() }); ok && %s[%s] != nil {\nresetter.Reset()\n}\n", access, idx, access, idx)
-
-	default:
-		_, _ = fmt.Fprintf(buf, "// TODO: unknown element type %T for array %s\n", elt, access)
 	}
-
-	buf.WriteString("}\n")
+	return "0"
 }
 
-// recvSuffix возвращает суффикс для имени индексной переменной,
-// чтобы вложенные циклы не конфликтовали.
-func recvSuffix(access string) string {
-	return strings.NewReplacer(".", "_", "[", "_", "]", "").Replace(access)
+func isPrimitive(e ast.Expr) bool {
+	id, ok := e.(*ast.Ident)
+	if !ok {
+		return false
+	}
+	switch id.Name {
+	case "int", "int8", "int16", "int32", "int64",
+		"uint", "uint8", "uint16", "uint32", "uint64", "uintptr",
+		"float32", "float64", "complex64", "complex128",
+		"byte", "rune":
+		return true
+	}
+	return false
+}
+
+func derefZero(e ast.Expr) string {
+	id, ok := e.(*ast.Ident)
+	if !ok {
+		return "nil"
+	}
+	switch id.Name {
+	case "string":
+		return `""`
+	case "bool":
+		return "false"
+	default:
+		return "0"
+	}
 }
