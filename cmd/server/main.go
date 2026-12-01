@@ -139,8 +139,8 @@ func main() {
 	// pprof на отдельном порту, только для профилирования
 	go func() {
 		const pprofAddr = "localhost:6060"
-		if err = http.ListenAndServe(pprofAddr, nil); err != nil {
-			logApp.Error("pprof server", "err", err)
+		if errPprofSrv := http.ListenAndServe(pprofAddr, nil); errPprofSrv != nil {
+			logApp.Error("pprof server", "err", errPprofSrv)
 		}
 	}()
 
