@@ -13,6 +13,7 @@ type envCfg struct {
 	IntervalPoll   uint   `env:"POLL_INTERVAL"`
 	Key            string `env:"KEY"`
 	RateLimit      uint   `env:"RATE_LIMIT"`
+	CryptoKey      string `env:"CRYPTO_KEY"`
 }
 
 func NewEnv() (*Env, error) {
@@ -57,4 +58,8 @@ func (env *Env) SignKey() string {
 
 func (env *Env) RateLimit() uint {
 	return env.cfg.RateLimit
+}
+
+func (env *Env) CryptoKey() string {
+	return env.cfg.CryptoKey
 }

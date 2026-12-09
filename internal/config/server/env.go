@@ -18,6 +18,7 @@ type envCfg struct {
 	Key                   string `env:"KEY"`
 	AuditFile             string `env:"AUDIT_FILE"`
 	AuditURL              string `env:"AUDIT_URL"`
+	CryptoKey             string `env:"CRYPTO_KEY"`
 }
 
 func NewEnv() (*Env, error) {
@@ -68,4 +69,8 @@ func (env *Env) AuditFile() string {
 }
 func (env *Env) AuditURL() string {
 	return env.cfg.AuditURL
+}
+
+func (env *Env) CryptoKey() string {
+	return env.cfg.CryptoKey
 }

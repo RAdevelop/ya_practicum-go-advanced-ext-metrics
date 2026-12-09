@@ -1,13 +1,16 @@
 package agent
 
 import (
+	"crypto/rsa"
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"path/filepath"
 	"testing"
 
 	"github.com/RAdevelop/ya_practicum-go-advanced-ext-metrics/internal/config/agent"
 	"github.com/RAdevelop/ya_practicum-go-advanced-ext-metrics/internal/config/server"
+	"github.com/RAdevelop/ya_practicum-go-advanced-ext-metrics/internal/crypto"
 	"github.com/RAdevelop/ya_practicum-go-advanced-ext-metrics/internal/handler"
 	"github.com/RAdevelop/ya_practicum-go-advanced-ext-metrics/internal/handler/appcontext"
 	"github.com/RAdevelop/ya_practicum-go-advanced-ext-metrics/internal/logger"
@@ -66,6 +69,8 @@ func TestHttpAgent_Update(t *testing.T) {
 		metrics         models.Metrics
 		agentSecretKey  *string
 		serverSecretKey *string
+		serverCryptoKey *string
+		agentCryptoKey  *string
 	}
 	type want struct {
 		statusCode int
@@ -153,27 +158,80 @@ func TestHttpAgent_Update(t *testing.T) {
 				statusCode: http.StatusOK,
 			},
 		},
+		{
+			name: "Crypto",
+			given: given{
+				metrics: models.Metrics{
+					MType: "counter",
+					ID:    "test",
+					Delta: new(int64(42)),
+				},
+				serverSecretKey: new("abc"),
+				agentSecretKey:  new("abc"),
+				serverCryptoKey: new(filepath.Join("testdata", "crypto", "private.pem")),
+				agentCryptoKey:  new(filepath.Join("testdata", "crypto", "public.pem")),
+			},
+			want: want{
+				statusCode: http.StatusOK,
+			},
+		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			mockConfigProviderServer := setupMockConfigProviderServer(t)
 			mockConfigProviderAgent := setupMockConfigProviderAgent(t)
+
+			//server
 			if tt.given.serverSecretKey != nil {
 				mockConfigProviderServer.EXPECT().SignKey().Return(*tt.given.serverSecretKey)
 			} else {
 				mockConfigProviderServer.EXPECT().SignKey().Maybe().Return("")
 			}
 
+			if tt.given.serverCryptoKey != nil {
+				mockConfigProviderServer.EXPECT().CryptoKey().Return(*tt.given.serverCryptoKey)
+			} else {
+				mockConfigProviderServer.EXPECT().CryptoKey().Maybe().Return("")
+			}
+
+			var privKey *rsa.PrivateKey
+			if mockConfigProviderServer.CryptoKey() != "" {
+				var err error
+				privKey, err = crypto.LoadPrivateKey(mockConfigProviderServer.CryptoKey())
+				if err != nil {
+					logApp.Error("load private key", "err", err)
+					return
+				}
+			}
+
+			serverContext := &appcontext.AppContext{
+				Logger:     logApp,
+				Config:     mockConfigProviderServer,
+				PrivateKey: privKey,
+			}
+
+			//agent
 			if tt.given.agentSecretKey != nil {
 				mockConfigProviderAgent.EXPECT().SignKey().Return(*tt.given.agentSecretKey)
 			} else {
 				mockConfigProviderAgent.EXPECT().SignKey().Maybe().Return("")
 			}
 
-			serverContext := &appcontext.AppContext{
-				Logger: logApp,
-				Config: mockConfigProviderServer,
+			if tt.given.agentCryptoKey != nil {
+				mockConfigProviderAgent.EXPECT().CryptoKey().Return(*tt.given.agentCryptoKey)
+			} else {
+				mockConfigProviderAgent.EXPECT().CryptoKey().Maybe().Return("")
+			}
+
+			var pubKey *rsa.PublicKey
+			if mockConfigProviderAgent.CryptoKey() != "" {
+				var err error
+				pubKey, err = crypto.LoadPublicKey(mockConfigProviderAgent.CryptoKey())
+				if err != nil {
+					logApp.Error("load public key", "err", err)
+					return
+				}
 			}
 
 			h := handler.New(metricManager, serverContext)
@@ -184,7 +242,7 @@ func TestHttpAgent_Update(t *testing.T) {
 			// Создаем resty-клиент с тестовым URL
 			client := resty.New()
 			client.SetBaseURL(mockServer.URL)
-			httpAgent := New(client, mockConfigProviderAgent)
+			httpAgent := New(client, mockConfigProviderAgent, pubKey)
 
 			resp, err := httpAgent.Update(t.Context(), tt.given.metrics)
 			assert.NoError(t, err)

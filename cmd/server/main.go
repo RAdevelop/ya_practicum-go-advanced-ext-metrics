@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"crypto/rsa"
 	"errors"
 	"flag"
 	"fmt"
@@ -15,6 +16,7 @@ import (
 
 	configDB "github.com/RAdevelop/ya_practicum-go-advanced-ext-metrics/internal/config/db"
 	configServer "github.com/RAdevelop/ya_practicum-go-advanced-ext-metrics/internal/config/server"
+	"github.com/RAdevelop/ya_practicum-go-advanced-ext-metrics/internal/crypto"
 	"github.com/RAdevelop/ya_practicum-go-advanced-ext-metrics/internal/handler"
 	"github.com/RAdevelop/ya_practicum-go-advanced-ext-metrics/internal/handler/appcontext"
 	"github.com/RAdevelop/ya_practicum-go-advanced-ext-metrics/internal/logger"
@@ -43,6 +45,7 @@ type serverFlags struct {
 	signKey          *string
 	auditFile        *string
 	auditURL         *string
+	cryptoKey        *string
 }
 
 func main() {
@@ -77,12 +80,21 @@ func main() {
 	srvFlags.signKey = flag.String("k", "", `Ключ для проверки подписи запроса, и для подписи ответа`)
 	srvFlags.auditFile = flag.String("audit-file", "dump/audit/metric.json", `Путь к файлу, в который сохраняются логи аудита. Если параметр не передан, аудит должен быть отключён.`)
 	srvFlags.auditURL = flag.String("audit-url", "", `Полный URL, по которому отправляются логи аудита. Если параметр не передан, аудит должен быть отключён.`)
+	srvFlags.cryptoKey = flag.String("crypto-key", "", `Путь до файла с приватным ключом (PEM)`)
 	flag.Parse()
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
 	serverConfigUpdateByFlags(serverConfig, srvFlags)
+	var privKey *rsa.PrivateKey
+	if serverConfig.CryptoKey() != "" {
+		privKey, err = crypto.LoadPrivateKey(serverConfig.CryptoKey())
+		if err != nil {
+			logApp.Error("load private key", "err", err)
+			return
+		}
+	}
 
 	if srvFlags.dbDSN != nil && *srvFlags.dbDSN != "" {
 		dbConfig.DSNSet(*srvFlags.dbDSN)
@@ -126,8 +138,9 @@ func main() {
 	defer closeAuditorSubscribers(auditors, logApp)
 
 	appContext := &appcontext.AppContext{
-		Logger: logApp,
-		Config: serverConfig,
+		Logger:     logApp,
+		Config:     serverConfig,
+		PrivateKey: privKey,
 	}
 	h := handler.New(metricManager, appContext)
 	r := router.New(h, appContext)
@@ -257,6 +270,10 @@ func serverConfigUpdateByFlags(serverConfig *configServer.Config, srvFlags *serv
 	}
 	if serverConfig.AuditURL() == "" && srvFlags.auditURL != nil && *srvFlags.auditURL != "" {
 		serverConfig.AuditURLSet(*srvFlags.auditURL)
+	}
+
+	if serverConfig.CryptoKey() == "" && srvFlags.cryptoKey != nil {
+		serverConfig.CryptoKeySet(*srvFlags.cryptoKey)
 	}
 }
 

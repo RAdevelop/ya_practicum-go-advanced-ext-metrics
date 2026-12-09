@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"crypto/rsa"
 	"flag"
 	"fmt"
 	"os"
@@ -12,6 +13,7 @@ import (
 
 	"github.com/RAdevelop/ya_practicum-go-advanced-ext-metrics/internal/agent"
 	configAgent "github.com/RAdevelop/ya_practicum-go-advanced-ext-metrics/internal/config/agent"
+	"github.com/RAdevelop/ya_practicum-go-advanced-ext-metrics/internal/crypto"
 	"github.com/RAdevelop/ya_practicum-go-advanced-ext-metrics/internal/logger"
 	models "github.com/RAdevelop/ya_practicum-go-advanced-ext-metrics/internal/model"
 	"github.com/RAdevelop/ya_practicum-go-advanced-ext-metrics/internal/service/collector"
@@ -30,6 +32,7 @@ type agentFlags struct {
 	IntervalPoll   *uint
 	SignKey        *string
 	RateLimit      *uint
+	CryptoKey      *string
 }
 
 func main() {
@@ -46,6 +49,7 @@ func main() {
 	agFlags.IntervalPoll = flag.Uint("p", 2, `Частота в секундах для сбора метрик`)
 	agFlags.SignKey = flag.String("k", "", `Ключ для подписи запроса`)
 	agFlags.RateLimit = flag.Uint("l", 10, `Количество одновременно исходящих запросов на сервер`)
+	agFlags.CryptoKey = flag.String("crypto-key", "", `Путь до файла с публичным ключом (PEM)`)
 	flag.Parse()
 
 	configAgentEnv, err := configAgent.NewEnv()
@@ -57,10 +61,19 @@ func main() {
 	agentConfig := configAgent.New(configAgentEnv)
 	agentConfigUpdate(agentConfig, srvAddress.String(), agFlags)
 
+	var pubKey *rsa.PublicKey
+	if agentConfig.CryptoKey() != "" {
+		pubKey, err = crypto.LoadPublicKey(agentConfig.CryptoKey())
+		if err != nil {
+			logApp.Error("load public key", "err", err)
+			return
+		}
+	}
+
 	httpClient := resty.New()
 	httpClient.SetBaseURL("http://" + agentConfig.Address())
 	httpClient.SetTimeout(5 * time.Second)
-	httpAgent := agent.New(httpClient, agentConfig)
+	httpAgent := agent.New(httpClient, agentConfig, pubKey)
 
 	// Контекст, который отменяется по SIGINT/SIGTERM.
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -146,6 +159,10 @@ func agentConfigUpdate(agentConfig *configAgent.Config, srvAddress string, agFla
 
 	if agentConfig.RateLimit() == 0 && agFlags.RateLimit != nil {
 		agentConfig.RateLimitSet(*agFlags.RateLimit)
+	}
+
+	if agentConfig.CryptoKey() == "" && agFlags.CryptoKey != nil {
+		agentConfig.CryptoKeySet(*agFlags.CryptoKey)
 	}
 }
 
