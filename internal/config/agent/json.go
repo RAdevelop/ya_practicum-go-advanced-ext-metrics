@@ -1,9 +1,9 @@
 package agent
 
 import (
-	"bytes"
 	"encoding/json"
 	"fmt"
+	"io"
 	"os"
 	"strings"
 	"time"
@@ -39,19 +39,9 @@ func NewJson(filePath string, cfgProvider ConfigProvider) (*JsonConf, error) {
 	}
 
 	if filePath != "" {
-		data, err := os.ReadFile(filePath)
+		err := loadJSON(filePath, &jsonConf.cfg)
 		if err != nil {
-			return nil, fmt.Errorf("read json config %q: %w", filePath, err)
-		}
-
-		dec := json.NewDecoder(bytes.NewReader(data))
-		dec.DisallowUnknownFields() // считаем, что опечатка в имени поля — ошибка
-		if err = dec.Decode(&jsonConf.cfg); err != nil {
-			return nil, fmt.Errorf("parse json config %q: %w", filePath, err)
-		}
-
-		if err = jsonConf.validate(); err != nil {
-			return nil, fmt.Errorf("validate json config %q: %w", filePath, err)
+			return nil, err
 		}
 	}
 
@@ -69,8 +59,10 @@ func (c *JsonConf) Address() string {
 }
 
 func (c *JsonConf) ReportInterval() uint {
-	if v, err := intervalSeconds(c.cfg.IntervalReport); err == nil {
-		return v
+	if c.cfg.IntervalReport != nil && *c.cfg.IntervalReport != "" {
+		if v, err := intervalSeconds(c.cfg.IntervalReport); err == nil {
+			return v
+		}
 	}
 	if c.cfgProvider != nil {
 		return c.cfgProvider.ReportInterval()
@@ -79,9 +71,12 @@ func (c *JsonConf) ReportInterval() uint {
 }
 
 func (c *JsonConf) PollInterval() uint {
-	if v, err := intervalSeconds(c.cfg.IntervalPoll); err == nil {
-		return v
+	if c.cfg.IntervalPoll != nil && *c.cfg.IntervalPoll != "" {
+		if v, err := intervalSeconds(c.cfg.IntervalPoll); err == nil {
+			return v
+		}
 	}
+
 	if c.cfgProvider != nil {
 		return c.cfgProvider.PollInterval()
 	}
@@ -150,4 +145,36 @@ func intervalSeconds(s *string) (uint, error) {
 		return 0, fmt.Errorf("duration %q must be > 0", *s)
 	}
 	return uint(d / time.Second), nil
+}
+
+const maxConfigSize = 512 * 1024 // 512 Kib
+
+func loadJSON(path string, cfg *jsonCfg) (err error) {
+	info, err := os.Stat(path)
+	if err != nil {
+		return fmt.Errorf("stat config %q: %w", path, err)
+	}
+	if !info.Mode().IsRegular() {
+		return fmt.Errorf("config %q is not a regular file", path)
+	}
+	if info.Size() > maxConfigSize {
+		return fmt.Errorf("config %q too large: %d bytes (max %d KiB)", path, info.Size(), maxConfigSize/1024)
+	}
+
+	f, err := os.Open(path)
+	if err != nil {
+		return fmt.Errorf("open config %q: %w", path, err)
+	}
+	defer func() {
+		if cErr := f.Close(); cErr != nil && err == nil {
+			err = fmt.Errorf("close config %q: %w", path, cErr)
+		}
+	}()
+
+	dec := json.NewDecoder(io.LimitReader(f, maxConfigSize))
+	dec.DisallowUnknownFields()
+	if err = dec.Decode(cfg); err != nil {
+		return fmt.Errorf("parse config %q: %w", path, err)
+	}
+	return nil
 }
