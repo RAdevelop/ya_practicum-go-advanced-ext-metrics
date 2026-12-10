@@ -10,7 +10,7 @@ type ConfigProvider interface {
 	PollInterval() uint
 	SignKey() string
 	RateLimit() uint
-	CryptoKey() string // путь к публичному ключу
+	CryptoKey() string // Путь к публичному ключу
 }
 
 type Config struct {

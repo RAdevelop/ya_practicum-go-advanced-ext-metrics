@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"os/signal"
+	"strings"
 	"sync"
 	"syscall"
 	"time"
@@ -33,6 +34,7 @@ type agentFlags struct {
 	SignKey        *string
 	RateLimit      *uint
 	CryptoKey      *string
+	Config         *string
 }
 
 func main() {
@@ -50,9 +52,21 @@ func main() {
 	agFlags.SignKey = flag.String("k", "", `Ключ для подписи запроса`)
 	agFlags.RateLimit = flag.Uint("l", 10, `Количество одновременно исходящих запросов на сервер`)
 	agFlags.CryptoKey = flag.String("crypto-key", "", `Путь до файла с публичным ключом (PEM)`)
+	agFlags.Config = flag.String("c", "", `Путь до JSON-файла конфигурации`)
+	flag.StringVar(agFlags.Config, "config", "", `Путь до JSON-файла конфигурации (синоним -c)`)
 	flag.Parse()
 
-	configAgentEnv, err := configAgent.NewEnv()
+	// TODO env(flag(file(default)))
+
+	jsonCfgPath := jsonConfigPath(agFlags)
+
+	configAgentJson, err := configAgent.NewJson(jsonCfgPath, nil)
+	if err != nil {
+		logApp.Error("error", fmt.Errorf("error load json config: %w", err))
+		return
+	}
+
+	configAgentEnv, err := configAgent.NewEnv(configAgentJson)
 	if err != nil {
 		logApp.Error("error", fmt.Errorf("error creating configAgent environment variable: %w", err))
 		return
@@ -60,6 +74,15 @@ func main() {
 
 	agentConfig := configAgent.New(configAgentEnv)
 	agentConfigUpdate(agentConfig, srvAddress.String(), agFlags)
+
+	//TODO del
+	fmt.Println("agentConfig.Address(): ", agentConfig.Address())
+	fmt.Println("agentConfig.ReportInterval(): ", agentConfig.ReportInterval())
+	fmt.Println("agentConfig.PollInterval(): ", agentConfig.PollInterval())
+	fmt.Println("agentConfig.SignKey(): ", agentConfig.SignKey())
+	fmt.Println("agentConfig.RateLimit(): ", agentConfig.RateLimit())
+	fmt.Println("agentConfig.CryptoKey(): ", agentConfig.CryptoKey())
+	//return //TODO del
 
 	var pubKey *rsa.PublicKey
 	if agentConfig.CryptoKey() != "" {
@@ -177,4 +200,16 @@ func orNA(s string) string {
 		return "N/A"
 	}
 	return s
+}
+
+func jsonConfigPath(agFlags *agentFlags) string {
+	var jsonFilePath string
+	if agFlags.Config != nil && strings.TrimSpace(*agFlags.Config) != "" {
+		jsonFilePath = strings.TrimSpace(*agFlags.Config)
+	} else if v, ok := os.LookupEnv("CONFIG"); ok {
+		if v = strings.TrimSpace(v); v != "" {
+			jsonFilePath = v
+		}
+	}
+	return jsonFilePath
 }

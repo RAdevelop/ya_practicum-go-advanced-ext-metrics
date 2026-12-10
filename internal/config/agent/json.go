@@ -1,0 +1,153 @@
+package agent
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"os"
+	"strings"
+	"time"
+)
+
+// JsonConf — слой конфигурации из JSON-файла.
+type JsonConf struct {
+	cfg         jsonCfg
+	cfgProvider ConfigProvider
+}
+
+// jsonCfg — «сырое» содержимое JSON. Указатели, чтобы отличать
+// «поле отсутствует» (nil) от «поле задано» (даже пустой строкой/нулём).
+type jsonCfg struct {
+	Addr           *string `json:"address"`
+	IntervalReport *string `json:"report_interval"`
+	IntervalPoll   *string `json:"poll_interval"`
+	Key            *string `json:"key"`
+	RateLimit      *uint   `json:"rate_limit"`
+	CryptoKey      *string `json:"crypto_key"`
+}
+
+// NewJson создаёт слой JSON-конфигурации.
+// filePath — пусь к файлу конфигурации
+// cfgProvider — внутренний слой (env/flag/default), которому делегируем (на случай, если поменяется приоритет).
+//
+// Ошибки чтения/парсинга/валидации JSON возвращаются сразу, чтобы битый конфиг падал на старте, а не в середине работы.
+func NewJson(filePath string, cfgProvider ConfigProvider) (*JsonConf, error) {
+	filePath = strings.TrimSpace(filePath)
+
+	jsonConf := &JsonConf{
+		cfgProvider: cfgProvider,
+	}
+
+	if filePath != "" {
+		data, err := os.ReadFile(filePath)
+		if err != nil {
+			return nil, fmt.Errorf("read json config %q: %w", filePath, err)
+		}
+
+		dec := json.NewDecoder(bytes.NewReader(data))
+		dec.DisallowUnknownFields() // считаем, что опечатка в имени поля — ошибка
+		if err = dec.Decode(&jsonConf.cfg); err != nil {
+			return nil, fmt.Errorf("parse json config %q: %w", filePath, err)
+		}
+
+		if err = jsonConf.validate(); err != nil {
+			return nil, fmt.Errorf("validate json config %q: %w", filePath, err)
+		}
+	}
+
+	return jsonConf, nil
+}
+
+func (c *JsonConf) Address() string {
+	if c.cfg.Addr != nil && *c.cfg.Addr != "" {
+		return *c.cfg.Addr
+	}
+	if c.cfgProvider != nil {
+		return c.cfgProvider.Address()
+	}
+	return ""
+}
+
+func (c *JsonConf) ReportInterval() uint {
+	if v, err := intervalSeconds(c.cfg.IntervalReport); err == nil {
+		return v
+	}
+	if c.cfgProvider != nil {
+		return c.cfgProvider.ReportInterval()
+	}
+	return 0
+}
+
+func (c *JsonConf) PollInterval() uint {
+	if v, err := intervalSeconds(c.cfg.IntervalPoll); err == nil {
+		return v
+	}
+	if c.cfgProvider != nil {
+		return c.cfgProvider.PollInterval()
+	}
+	return 0
+}
+
+func (c *JsonConf) SignKey() string {
+	if c.cfg.Key != nil && *c.cfg.Key != "" {
+		return *c.cfg.Key
+	}
+	if c.cfgProvider != nil {
+		return c.cfgProvider.SignKey()
+	}
+	return ""
+}
+
+func (c *JsonConf) RateLimit() uint {
+	if c.cfg.RateLimit != nil {
+		return *c.cfg.RateLimit
+	}
+	if c.cfgProvider != nil {
+		return c.cfgProvider.RateLimit()
+	}
+	return 0
+}
+
+func (c *JsonConf) CryptoKey() string {
+	if c.cfg.CryptoKey != nil && *c.cfg.CryptoKey != "" {
+		return *c.cfg.CryptoKey
+	}
+	if c.cfgProvider != nil {
+		return c.cfgProvider.CryptoKey()
+	}
+	return ""
+}
+
+// validate проверяет поля, заданные в JSON: интервалы должны парситься
+// в положительный duration (иначе NewTicker(0) запаникует), rate_limit > 0.
+func (c *JsonConf) validate() error {
+	if _, err := intervalSeconds(c.cfg.IntervalReport); err != nil {
+		return fmt.Errorf("report_interval: %w", err)
+	}
+	if _, err := intervalSeconds(c.cfg.IntervalPoll); err != nil {
+		return fmt.Errorf("poll_interval: %w", err)
+	}
+	if c.cfg.RateLimit != nil && *c.cfg.RateLimit == 0 {
+		return fmt.Errorf("rate_limit: must be > 0")
+	}
+	return nil
+}
+
+// intervalSeconds парсит duration-строку в секунды.
+//
+// Ошибка, если строка непустая, но не парсится, отрицательна или равна 0.
+// Пустая строка/nil — это «не задано», возвращается (0, nil),
+// чтобы геттер мог делегировать нижнему слою без ошибки.
+func intervalSeconds(s *string) (uint, error) {
+	if s == nil || *s == "" {
+		return 0, nil
+	}
+	d, err := time.ParseDuration(*s)
+	if err != nil {
+		return 0, fmt.Errorf("parse duration %q: %w", *s, err)
+	}
+	if d <= 0 {
+		return 0, fmt.Errorf("duration %q must be > 0", *s)
+	}
+	return uint(d / time.Second), nil
+}
