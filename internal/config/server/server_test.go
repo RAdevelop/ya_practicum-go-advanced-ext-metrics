@@ -17,6 +17,7 @@ func TestConfig(t *testing.T) {
 		signKey               string
 		auditURL              string
 		auditFile             string
+		cryptoKey             string
 	}
 
 	type want struct {
@@ -27,6 +28,7 @@ func TestConfig(t *testing.T) {
 		signKey               string
 		auditURL              string
 		auditFile             string
+		cryptoKey             string
 	}
 
 	tests := []struct {
@@ -151,6 +153,7 @@ func TestConfig(t *testing.T) {
 			mockConfigProvider.EXPECT().SignKey().Return(tt.given.signKey)
 			mockConfigProvider.EXPECT().AuditFile().Return(tt.given.auditFile)
 			mockConfigProvider.EXPECT().AuditURL().Return(tt.given.auditURL)
+			mockConfigProvider.EXPECT().CryptoKey().Return(tt.given.cryptoKey)
 
 			cfg := New(mockConfigProvider)
 
