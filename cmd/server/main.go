@@ -11,6 +11,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"strings"
 	"syscall"
 	"time"
 
@@ -46,29 +47,18 @@ type serverFlags struct {
 	auditFile        *string
 	auditURL         *string
 	cryptoKey        *string
+	config           *string
 }
 
 func main() {
+
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
 
 	printBuildInfo()
 
 	logApp := logger.New()
 	logApp.Info("service starting")
-
-	configServerEnv, err := configServer.NewEnv(nil) //TODO передать json конфиг вместо nil
-	if err != nil {
-		logApp.Error("error", "err", err)
-		return
-	}
-
-	configDBEnv, err := configDB.NewEnv()
-	if err != nil {
-		logApp.Error("configDBEnv", "err", err)
-		return
-	}
-
-	serverConfig := configServer.New(configServerEnv)
-	dbConfig := configDB.New(configDBEnv)
 
 	srvFlags := &serverFlags{}
 	srvFlags.address = flag.String("a", "localhost:8080", `Server address pattern: "host:port"`)
@@ -80,12 +70,15 @@ func main() {
 	srvFlags.auditFile = flag.String("audit-file", "dump/audit/metric.json", `Путь к файлу, в который сохраняются логи аудита. Если параметр не передан, аудит должен быть отключён.`)
 	srvFlags.auditURL = flag.String("audit-url", "", `Полный URL, по которому отправляются логи аудита. Если параметр не передан, аудит должен быть отключён.`)
 	srvFlags.cryptoKey = flag.String("crypto-key", "", `Путь до файла с приватным ключом (PEM)`)
+	srvFlags.config = flag.String("c", "", `Путь до JSON-файла конфигурации`)
+	flag.StringVar(srvFlags.config, "config", "", `Путь до JSON-файла конфигурации (синоним -c)`)
 	flag.Parse()
 
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
-
-	serverConfigUpdateByFlags(serverConfig, srvFlags)
+	serverConfig, err := configServerInit(srvFlags)
+	if err != nil {
+		logApp.Error("error", err)
+		return
+	}
 
 	privateKey, err := cryptoPrivateKey(serverConfig)
 	if err != nil {
@@ -93,8 +86,10 @@ func main() {
 		return
 	}
 
-	if serverConfig.DSN() != "" {
-		dbConfig.DSNSet(serverConfig.DSN())
+	dbConfig, err := dbConfigInit(serverConfig)
+	if err != nil {
+		logApp.Error("dbConfigInit", "err", err)
+		return
 	}
 
 	var metricStorage metric.Storage
@@ -337,4 +332,48 @@ func cryptoPrivateKey(serverConfig *configServer.Config) (*rsa.PrivateKey, error
 	}
 
 	return privateKey, nil
+}
+
+func jsonConfigPath(srvFlags *serverFlags) string {
+	var jsonFilePath string
+	if srvFlags.config != nil && strings.TrimSpace(*srvFlags.config) != "" {
+		jsonFilePath = strings.TrimSpace(*srvFlags.config)
+	} else if v, ok := os.LookupEnv("CONFIG"); ok {
+		if v = strings.TrimSpace(v); v != "" {
+			jsonFilePath = v
+		}
+	}
+	return jsonFilePath
+}
+
+func configServerInit(srvFlags *serverFlags) (*configServer.Config, error) {
+
+	jsonCfgPath := jsonConfigPath(srvFlags)
+	configServerJson, err := configServer.NewJson(jsonCfgPath, nil)
+	if err != nil {
+		return nil, fmt.Errorf("error load json config: %w", err)
+	}
+
+	configServerEnv, err := configServer.NewEnv(configServerJson)
+	if err != nil {
+		return nil, fmt.Errorf("error load env config: %w", err)
+	}
+	serverConfig := configServer.New(configServerEnv)
+	serverConfigUpdateByFlags(serverConfig, srvFlags)
+
+	return serverConfig, nil
+}
+
+func dbConfigInit(serverConfig *configServer.Config) (*configDB.Config, error) {
+	configDBEnv, err := configDB.NewEnv()
+	if err != nil {
+		return nil, fmt.Errorf("error load db env config: %w", err)
+	}
+
+	dbConfig := configDB.New(configDBEnv)
+	if serverConfig.DSN() != "" {
+		dbConfig.DSNSet(serverConfig.DSN())
+	}
+
+	return dbConfig, nil
 }

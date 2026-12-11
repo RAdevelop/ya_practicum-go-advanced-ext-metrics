@@ -57,7 +57,6 @@ func main() {
 	flag.Parse()
 
 	jsonCfgPath := jsonConfigPath(agFlags)
-
 	configAgentJson, err := configAgent.NewJson(jsonCfgPath, nil)
 	if err != nil {
 		logApp.Error("error", fmt.Errorf("error load json config: %w", err))
