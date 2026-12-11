@@ -150,7 +150,7 @@ func main() {
 	// Ждём сигнал завершения.
 	<-ctx.Done()
 	logApp.Info("agent shutting down")
-	close(jobs)
+
 	wg.Wait()
 }
 
