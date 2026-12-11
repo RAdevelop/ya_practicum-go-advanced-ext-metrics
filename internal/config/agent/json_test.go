@@ -123,7 +123,7 @@ func TestJsonConf(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			c, err := NewJson(tt.given.jsonCfgPath, tt.given.cfgProvider(t))
+			c, err := NewJSON(tt.given.jsonCfgPath, tt.given.cfgProvider(t))
 			if tt.want.hasErr {
 				assert.Error(t, err)
 			} else {

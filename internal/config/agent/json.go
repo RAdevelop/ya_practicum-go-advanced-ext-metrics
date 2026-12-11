@@ -26,12 +26,12 @@ type jsonCfg struct {
 	CryptoKey      *string `json:"crypto_key"`
 }
 
-// NewJson создаёт слой JSON-конфигурации.
+// NewJSON создаёт слой JSON-конфигурации.
 // filePath — пусь к файлу конфигурации
 // cfgProvider — внутренний слой (env/flag/default), которому делегируем (на случай, если поменяется приоритет).
 //
 // Ошибки чтения/парсинга/валидации JSON возвращаются сразу, чтобы битый конфиг падал на старте, а не в середине работы.
-func NewJson(filePath string, cfgProvider ConfigProvider) (*JSONConf, error) {
+func NewJSON(filePath string, cfgProvider ConfigProvider) (*JSONConf, error) {
 	filePath = strings.TrimSpace(filePath)
 
 	jsonConf := &JSONConf{
