@@ -15,7 +15,6 @@ type ConfigProvider interface {
 }
 
 type Config struct {
-	ConfigProvider  ConfigProvider
 	dsn             string
 	maxConns        int32
 	minConns        int32
@@ -24,9 +23,7 @@ type Config struct {
 }
 
 func New(cfg ConfigProvider) *Config {
-	conf := &Config{
-		ConfigProvider: cfg,
-	}
+	conf := &Config{}
 	conf.DSNSet(cfg.DSN())
 	conf.maxConns = cfg.MaxConns()
 	conf.minConns = cfg.MinConns()

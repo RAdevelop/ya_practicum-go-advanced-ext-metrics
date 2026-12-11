@@ -1,6 +1,8 @@
 // Package agent предоставляет конфигурацию агента.
 package agent
 
+import "strings"
+
 // ConfigProvider - абстракция над работой настроек для агента (они могут быть получены из: ENV переменных, INI файла, БД, и т.п.)
 type ConfigProvider interface {
 	Address() string
@@ -8,6 +10,7 @@ type ConfigProvider interface {
 	PollInterval() uint
 	SignKey() string
 	RateLimit() uint
+	CryptoKey() string // Путь к публичному ключу
 }
 
 type Config struct {
@@ -16,6 +19,7 @@ type Config struct {
 	intervalPoll   uint
 	signKey        string
 	rateLimit      uint
+	cryptoKey      string
 }
 
 func New(cfgProvider ConfigProvider) *Config {
@@ -27,6 +31,7 @@ func New(cfgProvider ConfigProvider) *Config {
 	cfg.PollIntervalSet(cfgProvider.PollInterval())
 	cfg.SignKeySet(cfgProvider.SignKey())
 	cfg.RateLimitSet(cfgProvider.RateLimit())
+	cfg.CryptoKeySet(cfgProvider.CryptoKey())
 
 	return cfg
 }
@@ -67,4 +72,16 @@ func (c *Config) RateLimit() uint {
 }
 func (c *Config) RateLimitSet(rateLimit uint) {
 	c.rateLimit = rateLimit
+}
+
+// CryptoKey - пусть до файла публичного ключа
+func (c *Config) CryptoKey() string {
+	return c.cryptoKey
+}
+
+func (c *Config) CryptoKeySet(v string) {
+	v = strings.TrimSpace(v)
+	if v != "" {
+		c.cryptoKey = v
+	}
 }

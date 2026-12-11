@@ -2,16 +2,19 @@ package main
 
 import (
 	"context"
+	"crypto/rsa"
 	"flag"
 	"fmt"
 	"os"
 	"os/signal"
+	"strings"
 	"sync"
 	"syscall"
 	"time"
 
 	"github.com/RAdevelop/ya_practicum-go-advanced-ext-metrics/internal/agent"
 	configAgent "github.com/RAdevelop/ya_practicum-go-advanced-ext-metrics/internal/config/agent"
+	"github.com/RAdevelop/ya_practicum-go-advanced-ext-metrics/internal/crypto"
 	"github.com/RAdevelop/ya_practicum-go-advanced-ext-metrics/internal/logger"
 	models "github.com/RAdevelop/ya_practicum-go-advanced-ext-metrics/internal/model"
 	"github.com/RAdevelop/ya_practicum-go-advanced-ext-metrics/internal/service/collector"
@@ -26,10 +29,13 @@ var (
 )
 
 type agentFlags struct {
+	Address        *agent.ServerAddress
 	IntervalReport *uint
 	IntervalPoll   *uint
 	SignKey        *string
 	RateLimit      *uint
+	CryptoKey      *string
+	Config         *string
 }
 
 func main() {
@@ -37,30 +43,45 @@ func main() {
 	printBuildInfo()
 
 	logApp := logger.New()
-
-	srvAddress := &agent.ServerAddress{Host: "localhost", Port: 8080}
-
 	agFlags := &agentFlags{}
-	flag.Var(srvAddress, "a", `Адрес сервера: "host:port" без схемы`)
+	agFlags.Address = &agent.ServerAddress{Host: "localhost", Port: 8080}
+
+	flag.Var(agFlags.Address, "a", `Адрес сервера: "host:port" без схемы`)
 	agFlags.IntervalReport = flag.Uint("r", 10, `Частота в секундах для отправки метрик на сервер`)
 	agFlags.IntervalPoll = flag.Uint("p", 2, `Частота в секундах для сбора метрик`)
 	agFlags.SignKey = flag.String("k", "", `Ключ для подписи запроса`)
 	agFlags.RateLimit = flag.Uint("l", 10, `Количество одновременно исходящих запросов на сервер`)
+	agFlags.CryptoKey = flag.String("crypto-key", "", `Путь до файла с публичным ключом (PEM)`)
+	agFlags.Config = flag.String("c", "", `Путь до JSON-файла конфигурации`)
+	flag.StringVar(agFlags.Config, "config", "", `Путь до JSON-файла конфигурации (синоним -c)`)
 	flag.Parse()
 
-	configAgentEnv, err := configAgent.NewEnv()
+	jsonCfgPath := jsonConfigPath(agFlags)
+	configAgentJSON, err := configAgent.NewJSON(jsonCfgPath, nil)
+	if err != nil {
+		logApp.Error("error", fmt.Errorf("error load json config: %w", err))
+		return
+	}
+
+	configAgentEnv, err := configAgent.NewEnv(configAgentJSON)
 	if err != nil {
 		logApp.Error("error", fmt.Errorf("error creating configAgent environment variable: %w", err))
 		return
 	}
 
 	agentConfig := configAgent.New(configAgentEnv)
-	agentConfigUpdate(agentConfig, srvAddress.String(), agFlags)
+	agentConfigUpdate(agentConfig, agFlags)
+
+	pubKey, err := cryptoPublicKey(agentConfig)
+	if err != nil {
+		logApp.Error("loading public key", err)
+		return
+	}
 
 	httpClient := resty.New()
 	httpClient.SetBaseURL("http://" + agentConfig.Address())
 	httpClient.SetTimeout(5 * time.Second)
-	httpAgent := agent.New(httpClient, agentConfig)
+	httpAgent := agent.New(httpClient, agentConfig, pubKey)
 
 	// Контекст, который отменяется по SIGINT/SIGTERM.
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -118,18 +139,14 @@ func main() {
 	wg.Wait()
 }
 
-func agentConfigUpdate(agentConfig *configAgent.Config, srvAddress string, agFlags *agentFlags) {
+func agentConfigUpdate(agentConfig *configAgent.Config, agFlags *agentFlags) {
 
-	if agentConfig == nil {
+	if agentConfig == nil || agFlags == nil {
 		return
 	}
 
 	if agentConfig.Address() == "" {
-		agentConfig.AddressSet(srvAddress)
-	}
-
-	if agFlags == nil {
-		return
+		agentConfig.AddressSet(agFlags.Address.String())
 	}
 
 	if agentConfig.ReportInterval() == 0 && agFlags.IntervalReport != nil {
@@ -147,6 +164,10 @@ func agentConfigUpdate(agentConfig *configAgent.Config, srvAddress string, agFla
 	if agentConfig.RateLimit() == 0 && agFlags.RateLimit != nil {
 		agentConfig.RateLimitSet(*agFlags.RateLimit)
 	}
+
+	if agentConfig.CryptoKey() == "" && agFlags.CryptoKey != nil {
+		agentConfig.CryptoKeySet(*agFlags.CryptoKey)
+	}
 }
 
 func printBuildInfo() {
@@ -160,4 +181,29 @@ func orNA(s string) string {
 		return "N/A"
 	}
 	return s
+}
+
+func jsonConfigPath(agFlags *agentFlags) string {
+	var jsonFilePath string
+	if agFlags.Config != nil && strings.TrimSpace(*agFlags.Config) != "" {
+		jsonFilePath = strings.TrimSpace(*agFlags.Config)
+	} else if v, ok := os.LookupEnv("CONFIG"); ok {
+		if v = strings.TrimSpace(v); v != "" {
+			jsonFilePath = v
+		}
+	}
+	return jsonFilePath
+}
+
+func cryptoPublicKey(agentConfig *configAgent.Config) (*rsa.PublicKey, error) {
+
+	if agentConfig.CryptoKey() == "" {
+		return nil, nil
+	}
+
+	pubKey, err := crypto.LoadPublicKey(agentConfig.CryptoKey())
+	if err != nil {
+		return nil, fmt.Errorf("load public key error %w", err)
+	}
+	return pubKey, nil
 }

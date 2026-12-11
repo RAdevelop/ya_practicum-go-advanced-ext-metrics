@@ -27,13 +27,13 @@ func (sa *ServerAddress) Set(flagValue string) error {
 	}
 
 	var err error
-	sa.Port, err = strconv.Atoi(fValue[1])
+	sa.Port, err = strconv.Atoi(strings.TrimSpace(fValue[1]))
 	if err != nil {
 		return fmt.Errorf("invalid server address port: %s", fValue[1])
 	}
 
 	if fValue[0] != "" {
-		sa.Host = fValue[0]
+		sa.Host = strings.TrimSpace(fValue[0])
 	}
 
 	return nil
