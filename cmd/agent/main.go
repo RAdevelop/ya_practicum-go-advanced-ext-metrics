@@ -29,6 +29,7 @@ var (
 )
 
 type agentFlags struct {
+	Address        *agent.ServerAddress
 	IntervalReport *uint
 	IntervalPoll   *uint
 	SignKey        *string
@@ -42,11 +43,10 @@ func main() {
 	printBuildInfo()
 
 	logApp := logger.New()
-
-	srvAddress := &agent.ServerAddress{Host: "localhost", Port: 8080}
-
 	agFlags := &agentFlags{}
-	flag.Var(srvAddress, "a", `Адрес сервера: "host:port" без схемы`)
+	agFlags.Address = &agent.ServerAddress{Host: "localhost", Port: 8080}
+
+	flag.Var(agFlags.Address, "a", `Адрес сервера: "host:port" без схемы`)
 	agFlags.IntervalReport = flag.Uint("r", 10, `Частота в секундах для отправки метрик на сервер`)
 	agFlags.IntervalPoll = flag.Uint("p", 2, `Частота в секундах для сбора метрик`)
 	agFlags.SignKey = flag.String("k", "", `Ключ для подписи запроса`)
@@ -73,24 +73,12 @@ func main() {
 	}
 
 	agentConfig := configAgent.New(configAgentEnv)
-	agentConfigUpdate(agentConfig, srvAddress.String(), agFlags)
+	agentConfigUpdate(agentConfig, agFlags)
 
-	//TODO del
-	fmt.Println("agentConfig.Address(): ", agentConfig.Address())
-	fmt.Println("agentConfig.ReportInterval(): ", agentConfig.ReportInterval())
-	fmt.Println("agentConfig.PollInterval(): ", agentConfig.PollInterval())
-	fmt.Println("agentConfig.SignKey(): ", agentConfig.SignKey())
-	fmt.Println("agentConfig.RateLimit(): ", agentConfig.RateLimit())
-	fmt.Println("agentConfig.CryptoKey(): ", agentConfig.CryptoKey())
-	//return //TODO del
-
-	var pubKey *rsa.PublicKey
-	if agentConfig.CryptoKey() != "" {
-		pubKey, err = crypto.LoadPublicKey(agentConfig.CryptoKey())
-		if err != nil {
-			logApp.Error("load public key", "err", err)
-			return
-		}
+	pubKey, err := cryptoPublicKey(agentConfig)
+	if err != nil {
+		logApp.Error("loading public key", err)
+		return
 	}
 
 	httpClient := resty.New()
@@ -154,18 +142,14 @@ func main() {
 	wg.Wait()
 }
 
-func agentConfigUpdate(agentConfig *configAgent.Config, srvAddress string, agFlags *agentFlags) {
+func agentConfigUpdate(agentConfig *configAgent.Config, agFlags *agentFlags) {
 
-	if agentConfig == nil {
+	if agentConfig == nil || agFlags == nil {
 		return
 	}
 
 	if agentConfig.Address() == "" {
-		agentConfig.AddressSet(srvAddress)
-	}
-
-	if agFlags == nil {
-		return
+		agentConfig.AddressSet(agFlags.Address.String())
 	}
 
 	if agentConfig.ReportInterval() == 0 && agFlags.IntervalReport != nil {
@@ -212,4 +196,19 @@ func jsonConfigPath(agFlags *agentFlags) string {
 		}
 	}
 	return jsonFilePath
+}
+
+func cryptoPublicKey(agentConfig *configAgent.Config) (*rsa.PublicKey, error) {
+	var pubKey *rsa.PublicKey
+	var err error
+
+	if agentConfig.CryptoKey() != "" {
+		pubKey, err = crypto.LoadPublicKey(agentConfig.CryptoKey())
+		if err != nil {
+			return nil, fmt.Errorf("load public key error %w", err)
+		}
+		return pubKey, nil
+	}
+
+	return pubKey, nil
 }
