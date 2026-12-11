@@ -18,6 +18,7 @@ func TestConfig(t *testing.T) {
 		auditURL              string
 		auditFile             string
 		cryptoKey             string
+		dsn                   string
 	}
 
 	type want struct {
@@ -29,6 +30,7 @@ func TestConfig(t *testing.T) {
 		auditURL              string
 		auditFile             string
 		cryptoKey             string
+		dsn                   string
 	}
 
 	tests := []struct {
@@ -46,6 +48,7 @@ func TestConfig(t *testing.T) {
 				signKey:               "",
 				auditFile:             "",
 				auditURL:              "",
+				dsn:                   "",
 			},
 			want: want{
 				address:               "",
@@ -55,6 +58,7 @@ func TestConfig(t *testing.T) {
 				signKey:               "",
 				auditFile:             "",
 				auditURL:              "",
+				dsn:                   "",
 			},
 		},
 		{
@@ -141,6 +145,29 @@ func TestConfig(t *testing.T) {
 				auditURL:              "auditURL",
 			},
 		},
+		{
+			name: "dsn",
+			given: given{
+				address:               "localhost:9090",
+				metricStoreInterval:   new(time.Duration(10) * time.Second),
+				metricFileStoragePath: "path",
+				metricRestoreMock:     new(false),
+				signKey:               "signKey",
+				auditFile:             "",
+				auditURL:              "auditURL",
+				dsn:                   "dsn",
+			},
+			want: want{
+				address:               "localhost:9090",
+				metricStoreInterval:   new(time.Duration(10) * time.Second),
+				metricFileStoragePath: "path",
+				metricRestoreMock:     new(false),
+				signKey:               "signKey",
+				auditFile:             "",
+				auditURL:              "auditURL",
+				dsn:                   "dsn",
+			},
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -154,6 +181,7 @@ func TestConfig(t *testing.T) {
 			mockConfigProvider.EXPECT().AuditFile().Return(tt.given.auditFile)
 			mockConfigProvider.EXPECT().AuditURL().Return(tt.given.auditURL)
 			mockConfigProvider.EXPECT().CryptoKey().Return(tt.given.cryptoKey)
+			mockConfigProvider.EXPECT().DSN().Return(tt.given.dsn)
 
 			cfg := New(mockConfigProvider)
 

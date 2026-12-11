@@ -213,6 +213,50 @@ func (_c *MockConfigProvider_CryptoKey_Call) RunAndReturn(run func() string) *Mo
 	return _c
 }
 
+// DSN provides a mock function for the type MockConfigProvider
+func (_mock *MockConfigProvider) DSN() string {
+	ret := _mock.Called()
+
+	if len(ret) == 0 {
+		panic("no return value specified for DSN")
+	}
+
+	var r0 string
+	if returnFunc, ok := ret.Get(0).(func() string); ok {
+		r0 = returnFunc()
+	} else {
+		r0 = ret.Get(0).(string)
+	}
+	return r0
+}
+
+// MockConfigProvider_DSN_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'DSN'
+type MockConfigProvider_DSN_Call struct {
+	*mock.Call
+}
+
+// DSN is a helper method to define mock.On call
+func (_e *MockConfigProvider_Expecter) DSN() *MockConfigProvider_DSN_Call {
+	return &MockConfigProvider_DSN_Call{Call: _e.mock.On("DSN")}
+}
+
+func (_c *MockConfigProvider_DSN_Call) Run(run func()) *MockConfigProvider_DSN_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run()
+	})
+	return _c
+}
+
+func (_c *MockConfigProvider_DSN_Call) Return(s string) *MockConfigProvider_DSN_Call {
+	_c.Call.Return(s)
+	return _c
+}
+
+func (_c *MockConfigProvider_DSN_Call) RunAndReturn(run func() string) *MockConfigProvider_DSN_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // FileStoragePath provides a mock function for the type MockConfigProvider
 func (_mock *MockConfigProvider) FileStoragePath() string {
 	ret := _mock.Called()

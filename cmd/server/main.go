@@ -67,11 +67,10 @@ func main() {
 		return
 	}
 
-	srvFlags := &serverFlags{}
-
 	serverConfig := configServer.New(configServerEnv)
 	dbConfig := configDB.New(configDBEnv)
 
+	srvFlags := &serverFlags{}
 	srvFlags.address = flag.String("a", "localhost:8080", `Server address pattern: "host:port"`)
 	srvFlags.storeInterval = flag.Uint("i", 300, `интервал времени в секундах, по истечении которого текущие показания сервера сохраняются на диск (по умолчанию 300 секунд, значение 0 делает запись синхронной)`)
 	srvFlags.fileStoragePath = flag.String("f", "dump/metrics/iter9.json", `путь до файла, куда сохраняются текущие значения`)
@@ -94,8 +93,8 @@ func main() {
 		return
 	}
 
-	if srvFlags.dbDSN != nil && *srvFlags.dbDSN != "" {
-		dbConfig.DSNSet(*srvFlags.dbDSN)
+	if serverConfig.DSN() != "" {
+		dbConfig.DSNSet(serverConfig.DSN())
 	}
 
 	var metricStorage metric.Storage
@@ -272,6 +271,10 @@ func serverConfigUpdateByFlags(serverConfig *configServer.Config, srvFlags *serv
 
 	if serverConfig.CryptoKey() == "" && srvFlags.cryptoKey != nil {
 		serverConfig.CryptoKeySet(*srvFlags.cryptoKey)
+	}
+
+	if serverConfig.DSN() == "" && srvFlags.dbDSN != nil {
+		serverConfig.DSNSet(*srvFlags.dbDSN)
 	}
 }
 

@@ -21,6 +21,7 @@ type envCfg struct {
 	AuditFile             string `env:"AUDIT_FILE"`
 	AuditURL              string `env:"AUDIT_URL"`
 	CryptoKey             string `env:"CRYPTO_KEY"`
+	DSN                   string `env:"DATABASE_DSN"`
 }
 
 func NewEnv(cfgProvider ConfigProvider) (*Env, error) {
@@ -127,6 +128,17 @@ func (env *Env) CryptoKey() string {
 	}
 	if env.cfgProvider != nil {
 		return env.cfgProvider.CryptoKey()
+	}
+	return ""
+}
+
+func (env *Env) DSN() string {
+
+	if v := strings.TrimSpace(env.cfg.DSN); v != "" {
+		return v
+	}
+	if env.cfgProvider != nil {
+		return env.cfgProvider.DSN()
 	}
 	return ""
 }

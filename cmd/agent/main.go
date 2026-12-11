@@ -56,8 +56,6 @@ func main() {
 	flag.StringVar(agFlags.Config, "config", "", `Путь до JSON-файла конфигурации (синоним -c)`)
 	flag.Parse()
 
-	// TODO env(flag(file(default)))
-
 	jsonCfgPath := jsonConfigPath(agFlags)
 
 	configAgentJson, err := configAgent.NewJson(jsonCfgPath, nil)

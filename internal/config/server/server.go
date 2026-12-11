@@ -18,6 +18,7 @@ type ConfigProvider interface {
 	AuditFile() string
 	AuditURL() string
 	CryptoKey() string
+	DSN() string
 }
 
 // Config - настройки для сервера
@@ -30,6 +31,7 @@ type Config struct {
 	auditFile             string
 	auditURL              string
 	cryptoKey             string
+	dsn                   string
 }
 
 func New(cfg ConfigProvider) *Config {
@@ -49,6 +51,7 @@ func New(cfg ConfigProvider) *Config {
 	conf.AuditFileSet(cfg.AuditFile())
 	conf.AuditURLSet(cfg.AuditURL())
 	conf.CryptoKeySet(cfg.CryptoKey())
+	conf.DSNSet(cfg.DSN())
 
 	return conf
 }
@@ -132,5 +135,16 @@ func (c *Config) CryptoKeySet(v string) {
 	v = strings.TrimSpace(v)
 	if v != "" {
 		c.cryptoKey = v
+	}
+}
+
+func (c *Config) DSN() string {
+	return c.dsn
+}
+
+func (c *Config) DSNSet(v string) {
+	v = strings.TrimSpace(v)
+	if v != "" {
+		c.dsn = v
 	}
 }

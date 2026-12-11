@@ -19,6 +19,7 @@ func TestEnv_Address(t *testing.T) {
 		auditFile       string
 		auditURL        string
 		cryptoKey       string
+		dsn             string
 		hasErr          bool
 	}
 
@@ -43,6 +44,7 @@ func TestEnv_Address(t *testing.T) {
 					"AUDIT_FILE":        "auditFile",
 					"AUDIT_URL":         "auditURL",
 					"CRYPTO_KEY":        "cryptoKey",
+					"DATABASE_DSN":      "dsn",
 				},
 			},
 			configProvider: configProviderDef,
@@ -55,6 +57,7 @@ func TestEnv_Address(t *testing.T) {
 				auditFile:       "auditFile",
 				auditURL:        "auditURL",
 				cryptoKey:       "cryptoKey",
+				dsn:             "dsn",
 				hasErr:          false,
 			},
 		},
@@ -70,6 +73,7 @@ func TestEnv_Address(t *testing.T) {
 					"AUDIT_FILE":        "",
 					"AUDIT_URL":         "",
 					"CRYPTO_KEY":        "",
+					"DATABASE_DSN":      "",
 				},
 			},
 			configProvider: configProviderDef,
@@ -82,6 +86,7 @@ func TestEnv_Address(t *testing.T) {
 				auditFile:       "",
 				auditURL:        "",
 				cryptoKey:       "",
+				dsn:             "",
 				hasErr:          false,
 			},
 		},
@@ -121,6 +126,7 @@ func TestEnv_Address(t *testing.T) {
 					"AUDIT_FILE":        "",
 					"AUDIT_URL":         "",
 					"CRYPTO_KEY":        "",
+					"DATABASE_DSN":      "",
 				},
 			},
 			configProvider: func(t *testing.T) ConfigProvider {
@@ -134,6 +140,7 @@ func TestEnv_Address(t *testing.T) {
 				cfgProvider.EXPECT().AuditFile().Return("auditFile")
 				cfgProvider.EXPECT().AuditURL().Return("auditURL")
 				cfgProvider.EXPECT().CryptoKey().Return("cryptoKey")
+				cfgProvider.EXPECT().DSN().Return("dsn")
 
 				return cfgProvider
 			},
@@ -146,25 +153,27 @@ func TestEnv_Address(t *testing.T) {
 				auditFile:       "auditFile",
 				auditURL:        "auditURL",
 				cryptoKey:       "cryptoKey",
+				dsn:             "dsn",
 				hasErr:          false,
 			},
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			envCConf, err := NewEnvWithOptions(tt.env, tt.configProvider(t))
+			envConf, err := NewEnvWithOptions(tt.env, tt.configProvider(t))
 			if tt.want.hasErr {
 				assert.Error(t, err)
 			} else {
 				assert.NoError(t, err)
-				assert.Equalf(t, tt.want.addr, envCConf.Address(), "want address %s, got %s", tt.want.addr, envCConf.Address())
-				assert.Equalf(t, tt.want.storeInterval, envCConf.StoreInterval(), "want storeInterval %v, got %v", tt.want.storeInterval, envCConf.StoreInterval())
-				assert.Equalf(t, tt.want.fileStoragePath, envCConf.FileStoragePath(), "want fileStoragePath %v, got %v", tt.want.fileStoragePath, envCConf.FileStoragePath())
-				assert.Equalf(t, tt.want.restore, envCConf.Restore(), "want restore %v, got %v", tt.want.restore, envCConf.Restore())
-				assert.Equalf(t, tt.want.key, envCConf.SignKey(), "want key %v, got %v", tt.want.key, envCConf.SignKey())
-				assert.Equalf(t, tt.want.auditFile, envCConf.AuditFile(), "want auditFile %v, got %v", tt.want.auditFile, envCConf.AuditFile())
-				assert.Equalf(t, tt.want.auditURL, envCConf.AuditURL(), "want auditURL %v, got %v", tt.want.auditURL, envCConf.AuditURL())
-				assert.Equalf(t, tt.want.cryptoKey, envCConf.CryptoKey(), "want cryptoKey %v, got %v", tt.want.cryptoKey, envCConf.CryptoKey())
+				assert.Equalf(t, tt.want.addr, envConf.Address(), "want address %s, got %s", tt.want.addr, envConf.Address())
+				assert.Equalf(t, tt.want.storeInterval, envConf.StoreInterval(), "want storeInterval %v, got %v", tt.want.storeInterval, envConf.StoreInterval())
+				assert.Equalf(t, tt.want.fileStoragePath, envConf.FileStoragePath(), "want fileStoragePath %v, got %v", tt.want.fileStoragePath, envConf.FileStoragePath())
+				assert.Equalf(t, tt.want.restore, envConf.Restore(), "want restore %v, got %v", tt.want.restore, envConf.Restore())
+				assert.Equalf(t, tt.want.key, envConf.SignKey(), "want key %v, got %v", tt.want.key, envConf.SignKey())
+				assert.Equalf(t, tt.want.auditFile, envConf.AuditFile(), "want auditFile %v, got %v", tt.want.auditFile, envConf.AuditFile())
+				assert.Equalf(t, tt.want.auditURL, envConf.AuditURL(), "want auditURL %v, got %v", tt.want.auditURL, envConf.AuditURL())
+				assert.Equalf(t, tt.want.cryptoKey, envConf.CryptoKey(), "want cryptoKey %v, got %v", tt.want.cryptoKey, envConf.CryptoKey())
+				assert.Equalf(t, tt.want.dsn, envConf.DSN(), "want dsn %v, got %v", tt.want.dsn, envConf.DSN())
 			}
 		})
 	}

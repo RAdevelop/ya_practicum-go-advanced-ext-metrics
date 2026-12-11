@@ -49,8 +49,10 @@ func NewJson(filePath string, cfgProvider ConfigProvider) (*JsonConf, error) {
 }
 
 func (c *JsonConf) Address() string {
-	if c.cfg.Addr != nil && *c.cfg.Addr != "" {
-		return *c.cfg.Addr
+	if c.cfg.Addr != nil {
+		if v := strings.TrimSpace(*c.cfg.Addr); v != "" {
+			return v
+		}
 	}
 	if c.cfgProvider != nil {
 		return c.cfgProvider.Address()
