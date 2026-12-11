@@ -55,7 +55,7 @@ func main() {
 	logApp := logger.New()
 	logApp.Info("service starting")
 
-	configServerEnv, err := configServer.NewEnv()
+	configServerEnv, err := configServer.NewEnv(nil) //TODO передать json конфиг вместо nil
 	if err != nil {
 		logApp.Error("error", "err", err)
 		return
@@ -87,13 +87,11 @@ func main() {
 	defer stop()
 
 	serverConfigUpdateByFlags(serverConfig, srvFlags)
-	var privKey *rsa.PrivateKey
-	if serverConfig.CryptoKey() != "" {
-		privKey, err = crypto.LoadPrivateKey(serverConfig.CryptoKey())
-		if err != nil {
-			logApp.Error("load private key", "err", err)
-			return
-		}
+
+	privateKey, err := cryptoPrivateKey(serverConfig)
+	if err != nil {
+		logApp.Error("load private key", "err", err)
+		return
 	}
 
 	if srvFlags.dbDSN != nil && *srvFlags.dbDSN != "" {
@@ -140,7 +138,7 @@ func main() {
 	appContext := &appcontext.AppContext{
 		Logger:     logApp,
 		Config:     serverConfig,
-		PrivateKey: privKey,
+		PrivateKey: privateKey,
 	}
 	h := handler.New(metricManager, appContext)
 	r := router.New(h, appContext)
@@ -322,4 +320,18 @@ func orNA(s string) string {
 		return "N/A"
 	}
 	return s
+}
+
+func cryptoPrivateKey(serverConfig *configServer.Config) (*rsa.PrivateKey, error) {
+
+	if serverConfig.CryptoKey() == "" {
+		return nil, nil
+	}
+
+	privateKey, err := crypto.LoadPrivateKey(serverConfig.CryptoKey())
+	if err != nil {
+		return nil, fmt.Errorf("load private key: %w", err)
+	}
+
+	return privateKey, nil
 }

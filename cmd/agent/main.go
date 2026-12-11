@@ -199,16 +199,14 @@ func jsonConfigPath(agFlags *agentFlags) string {
 }
 
 func cryptoPublicKey(agentConfig *configAgent.Config) (*rsa.PublicKey, error) {
-	var pubKey *rsa.PublicKey
-	var err error
 
-	if agentConfig.CryptoKey() != "" {
-		pubKey, err = crypto.LoadPublicKey(agentConfig.CryptoKey())
-		if err != nil {
-			return nil, fmt.Errorf("load public key error %w", err)
-		}
-		return pubKey, nil
+	if agentConfig.CryptoKey() == "" {
+		return nil, nil
 	}
 
+	pubKey, err := crypto.LoadPublicKey(agentConfig.CryptoKey())
+	if err != nil {
+		return nil, fmt.Errorf("load public key error %w", err)
+	}
 	return pubKey, nil
 }

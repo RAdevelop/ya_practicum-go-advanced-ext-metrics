@@ -1,13 +1,15 @@
 package server
 
 import (
+	"strings"
 	"time"
 
 	"github.com/caarlos0/env/v11"
 )
 
 type Env struct {
-	cfg envCfg
+	cfg         envCfg
+	cfgProvider ConfigProvider
 }
 
 type envCfg struct {
@@ -21,12 +23,12 @@ type envCfg struct {
 	CryptoKey             string `env:"CRYPTO_KEY"`
 }
 
-func NewEnv() (*Env, error) {
-	return NewEnvWithOptions(nil)
+func NewEnv(cfgProvider ConfigProvider) (*Env, error) {
+	return NewEnvWithOptions(nil, cfgProvider)
 }
 
 // NewEnvWithOptions - Конструктор с опциями
-func NewEnvWithOptions(opts *env.Options) (*Env, error) {
+func NewEnvWithOptions(opts *env.Options, cfgProvider ConfigProvider) (*Env, error) {
 	var cfg envCfg
 	var err error
 
@@ -41,36 +43,90 @@ func NewEnvWithOptions(opts *env.Options) (*Env, error) {
 	}
 
 	return &Env{
-		cfg: cfg,
+		cfg:         cfg,
+		cfgProvider: cfgProvider,
 	}, nil
 }
 
 func (env *Env) Address() string {
-	return env.cfg.Addr
+	if v := strings.TrimSpace(env.cfg.Addr); v != "" {
+		return v
+	}
+	if env.cfgProvider != nil {
+		return env.cfgProvider.Address()
+	}
+	return ""
 }
 func (env *Env) StoreInterval() *time.Duration {
 
-	if env.cfg.MetricStoreInterval == nil {
-		return nil
+	if env.cfg.MetricStoreInterval != nil {
+		return new(time.Duration(*env.cfg.MetricStoreInterval) * time.Second)
 	}
-	return new(time.Duration(*env.cfg.MetricStoreInterval) * time.Second)
+
+	if env.cfgProvider != nil {
+		return env.cfgProvider.StoreInterval()
+	}
+
+	return nil
 }
 func (env *Env) FileStoragePath() string {
-	return env.cfg.MetricFileStoragePath
+
+	if v := strings.TrimSpace(env.cfg.MetricFileStoragePath); v != "" {
+		return v
+	}
+
+	if env.cfgProvider != nil {
+		return env.cfgProvider.FileStoragePath()
+	}
+	return ""
 }
 func (env *Env) Restore() *bool {
-	return env.cfg.MetricRestore
+	if env.cfg.MetricRestore != nil {
+		return env.cfg.MetricRestore
+	}
+	if env.cfgProvider != nil {
+		return env.cfgProvider.Restore()
+	}
+	return nil
 }
 func (env *Env) SignKey() string {
-	return env.cfg.Key
+	if v := strings.TrimSpace(env.cfg.Key); v != "" {
+		return v
+	}
+	if env.cfgProvider != nil {
+		return env.cfgProvider.SignKey()
+	}
+	return ""
 }
 func (env *Env) AuditFile() string {
-	return env.cfg.AuditFile
+
+	if v := strings.TrimSpace(env.cfg.AuditFile); v != "" {
+		return v
+	}
+	if env.cfgProvider != nil {
+		return env.cfgProvider.AuditFile()
+	}
+
+	return ""
 }
 func (env *Env) AuditURL() string {
-	return env.cfg.AuditURL
+
+	if v := strings.TrimSpace(env.cfg.AuditURL); v != "" {
+		return v
+	}
+	if env.cfgProvider != nil {
+		return env.cfgProvider.AuditURL()
+	}
+	return ""
 }
 
 func (env *Env) CryptoKey() string {
-	return env.cfg.CryptoKey
+
+	if v := strings.TrimSpace(env.cfg.CryptoKey); v != "" {
+		return v
+	}
+	if env.cfgProvider != nil {
+		return env.cfgProvider.CryptoKey()
+	}
+	return ""
 }
