@@ -1,5 +1,10 @@
 package main
 
+/*
+В поисках работы.
+Резюме: https://hh.ru/resume/135dcec0ff000cd3850039ed1f736563726574
+ЗП обсуждается.
+*/
 import (
 	"context"
 	"crypto/rsa"
@@ -52,7 +57,7 @@ type serverFlags struct {
 
 func main() {
 
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM, syscall.SIGQUIT)
 	defer stop()
 
 	printBuildInfo()
@@ -76,19 +81,19 @@ func main() {
 
 	serverConfig, err := configServerInit(srvFlags)
 	if err != nil {
-		logApp.Error("error", err)
+		logApp.Error("configServerInit", "error", err)
 		return
 	}
 
 	privateKey, err := cryptoPrivateKey(serverConfig)
 	if err != nil {
-		logApp.Error("load private key", "err", err)
+		logApp.Error("load private key", "error", err)
 		return
 	}
 
 	dbConfig, err := dbConfigInit(serverConfig)
 	if err != nil {
-		logApp.Error("dbConfigInit", "err", err)
+		logApp.Error("dbConfigInit", "error", err)
 		return
 	}
 
@@ -102,7 +107,7 @@ func main() {
 		db, err = database.NewDB(ctx, dbConfig, logApp)
 		if err != nil {
 			srvFlags.useMemoryStorage = true
-			logApp.Error("db", "err", err)
+			logApp.Error("db", "error", err)
 		} else {
 			defer db.Close()
 			srvFlags.useMemoryStorage = false
@@ -113,7 +118,7 @@ func main() {
 
 	metricSnapshot, err := snapshot.NewFiler(metricStorage, serverConfig.FileStoragePath())
 	if err != nil {
-		logApp.Error("snapshot.NewFiler", "err", err)
+		logApp.Error("snapshot.NewFiler", "error", err)
 		return
 	}
 
@@ -145,7 +150,7 @@ func main() {
 	go func() {
 		const pprofAddr = "localhost:6060"
 		if errPprofSrv := http.ListenAndServe(pprofAddr, nil); errPprofSrv != nil {
-			logApp.Error("pprof server", "err", errPprofSrv)
+			logApp.Error("pprof server", "error", errPprofSrv)
 		}
 	}()
 
@@ -158,17 +163,17 @@ func main() {
 	go func() {
 		<-ctx.Done()
 		logApp.Info("shutdown signal received, stopping HTTP server")
-		shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cancel()
-		if err = srv.Shutdown(shutdownCtx); err != nil {
-			logApp.Error("server shutdown", "err", err)
+		if errShutdown := srv.Shutdown(shutdownCtx); errShutdown != nil {
+			logApp.Error("server shutdown", "error", errShutdown)
 		}
 		logApp.Info("HTTP server stopped")
 	}()
 
 	err = srv.ListenAndServe()
 	if err != nil && !errors.Is(err, http.ErrServerClosed) {
-		logApp.Error("ListenAndServe", "err", err)
+		logApp.Error("ListenAndServe", "error", err)
 		return
 	}
 
@@ -177,8 +182,8 @@ func main() {
 	// Сервер остановлен — новые события аудита не появляются.
 	// Финальный снапшот: тик-горутина уже не сработает по отменённому контексту.
 	if srvFlags.useMemoryStorage {
-		if err := metricManager.MetricSnapshotSave(context.Background()); err != nil {
-			logApp.Error("final MetricSnapshotSave", "err", err)
+		if err = metricManager.MetricSnapshotSave(context.Background()); err != nil {
+			logApp.Error("final MetricSnapshotSave", "error", err)
 		} else {
 			logApp.Info("final metric snapshot saved")
 		}
@@ -202,7 +207,7 @@ func metricSnapshotTask(ctx context.Context, metricManager service.MetricManagem
 	if config.Restore() != nil && *config.Restore() {
 		err := metricManager.MetricSnapshotLoad(ctx)
 		if err != nil {
-			logger.Error("metricManager MetricSnapshotLoad", "err", err)
+			logger.Error("metricManager MetricSnapshotLoad", "error", err)
 		}
 	}
 
@@ -226,7 +231,7 @@ func saver(ctx context.Context, metricManager service.MetricManagementAble, logg
 		case <-metricStoreIntervalTicker.C:
 			err := metricManager.MetricSnapshotSave(ctx)
 			if err != nil {
-				logger.Error("MetricInitializer", "err", err)
+				logger.Error("MetricInitializer", "error", err)
 			}
 		}
 	}
@@ -280,7 +285,7 @@ func initAuditorSubscribers(serverConfig *configServer.Config, logger logger.Log
 	if serverConfig.AuditFile() != "" {
 		fileAuditor, err := audit.NewFileAuditor(serverConfig.AuditFile())
 		if err != nil {
-			logger.Error("audit.NewFileAuditor", "err", err)
+			logger.Error("audit.NewFileAuditor", "error", err)
 		} else {
 			logger.Info("file auditor initialized", "path", serverConfig.AuditFile())
 			auditors = append(auditors, fileAuditor)
@@ -299,7 +304,7 @@ func closeAuditorSubscribers(auditors []audit.Auditor, logger logger.Logger) {
 	for _, auditor := range auditors {
 		err := auditor.Close()
 		if err != nil {
-			logger.Error("auditor.Close", "err", err)
+			logger.Error("auditor.Close", "error", err)
 		}
 	}
 	if len(auditors) > 0 {

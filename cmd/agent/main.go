@@ -1,5 +1,10 @@
 package main
 
+/*
+В поисках работы.
+Резюме: https://hh.ru/resume/135dcec0ff000cd3850039ed1f736563726574
+ЗП обсуждается.
+*/
 import (
 	"context"
 	"crypto/rsa"
@@ -59,13 +64,13 @@ func main() {
 	jsonCfgPath := jsonConfigPath(agFlags)
 	configAgentJSON, err := configAgent.NewJSON(jsonCfgPath, nil)
 	if err != nil {
-		logApp.Error("error", fmt.Errorf("error load json config: %w", err))
+		logApp.Error("configAgentJSON", "error", fmt.Errorf("error load json config: %w", err))
 		return
 	}
 
 	configAgentEnv, err := configAgent.NewEnv(configAgentJSON)
 	if err != nil {
-		logApp.Error("error", fmt.Errorf("error creating configAgent environment variable: %w", err))
+		logApp.Error("configAgentEnv", "error", fmt.Errorf("error creating configAgent environment variable: %w", err))
 		return
 	}
 
@@ -74,7 +79,7 @@ func main() {
 
 	pubKey, err := cryptoPublicKey(agentConfig)
 	if err != nil {
-		logApp.Error("loading public key", err)
+		logApp.Error("load public key", "error", err)
 		return
 	}
 
@@ -83,12 +88,22 @@ func main() {
 	httpClient.SetTimeout(5 * time.Second)
 	httpAgent := agent.New(httpClient, agentConfig, pubKey)
 
-	// Контекст, который отменяется по SIGINT/SIGTERM.
-	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	// Контекст, отменяемый по SIGINT/SIGTERM/SIGQUIT.
+	// Отмена означает «пора останавливаться», но НЕ «оборвать in-flight запросы».
+	ctx, cancel := signal.NotifyContext(context.Background(),
+		syscall.SIGINT, syscall.SIGTERM, syscall.SIGQUIT)
 	defer cancel()
 
 	pollInterval := time.Duration(agentConfig.PollInterval()) * time.Second
+	if pollInterval <= 0 {
+		logApp.Error("invalid poll_interval", "value", agentConfig.PollInterval())
+		return
+	}
 	reportInterval := time.Duration(agentConfig.ReportInterval()) * time.Second
+	if reportInterval <= 0 {
+		logApp.Error("invalid report_interval", "value", agentConfig.ReportInterval())
+		return
+	}
 	rateLimit := int(agentConfig.RateLimit())
 	if rateLimit < 1 {
 		rateLimit = 1
@@ -135,7 +150,7 @@ func main() {
 	// Ждём сигнал завершения.
 	<-ctx.Done()
 	logApp.Info("agent shutting down")
-
+	close(jobs)
 	wg.Wait()
 }
 
