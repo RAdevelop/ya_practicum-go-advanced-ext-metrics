@@ -9,8 +9,8 @@ import (
 	"time"
 )
 
-// JsonConf — слой конфигурации из JSON-файла.
-type JsonConf struct {
+// JSONConf — слой конфигурации из JSON-файла.
+type JSONConf struct {
 	cfg         jsonCfg
 	cfgProvider ConfigProvider
 }
@@ -34,10 +34,10 @@ type jsonCfg struct {
 // cfgProvider — внутренний слой (env/flag/default), которому делегируем (на случай, если поменяется приоритет).
 //
 // Ошибки чтения/парсинга/валидации JSON возвращаются сразу, чтобы битый конфиг падал на старте, а не в середине работы.
-func NewJson(filePath string, cfgProvider ConfigProvider) (*JsonConf, error) {
+func NewJson(filePath string, cfgProvider ConfigProvider) (*JSONConf, error) {
 	filePath = strings.TrimSpace(filePath)
 
-	jsonConf := &JsonConf{
+	jsonConf := &JSONConf{
 		cfgProvider: cfgProvider,
 	}
 
@@ -51,7 +51,7 @@ func NewJson(filePath string, cfgProvider ConfigProvider) (*JsonConf, error) {
 	return jsonConf, nil
 }
 
-func (c *JsonConf) Address() string {
+func (c *JSONConf) Address() string {
 
 	if c.cfg.Addr != nil {
 		if v := strings.TrimSpace(*c.cfg.Addr); v != "" {
@@ -64,7 +64,7 @@ func (c *JsonConf) Address() string {
 	}
 	return ""
 }
-func (c *JsonConf) StoreInterval() *time.Duration {
+func (c *JSONConf) StoreInterval() *time.Duration {
 	if c.cfg.MetricStoreInterval != nil && *c.cfg.MetricStoreInterval != "" {
 		if v, err := intervalDuration(c.cfg.MetricStoreInterval); err == nil {
 			return v
@@ -75,7 +75,7 @@ func (c *JsonConf) StoreInterval() *time.Duration {
 	}
 	return nil
 }
-func (c *JsonConf) FileStoragePath() string {
+func (c *JSONConf) FileStoragePath() string {
 
 	if c.cfg.MetricFileStoragePath != nil {
 		if v := strings.TrimSpace(*c.cfg.MetricFileStoragePath); v != "" {
@@ -88,7 +88,7 @@ func (c *JsonConf) FileStoragePath() string {
 	}
 	return ""
 }
-func (c *JsonConf) Restore() *bool {
+func (c *JSONConf) Restore() *bool {
 	if c.cfg.MetricRestore != nil {
 		return c.cfg.MetricRestore
 	}
@@ -98,7 +98,7 @@ func (c *JsonConf) Restore() *bool {
 	return nil
 }
 
-func (c *JsonConf) SignKey() string {
+func (c *JSONConf) SignKey() string {
 
 	if c.cfg.Key != nil {
 		if v := strings.TrimSpace(*c.cfg.Key); v != "" {
@@ -112,7 +112,7 @@ func (c *JsonConf) SignKey() string {
 	return ""
 }
 
-func (c *JsonConf) AuditFile() string {
+func (c *JSONConf) AuditFile() string {
 
 	if c.cfg.AuditFile != nil {
 		if v := strings.TrimSpace(*c.cfg.AuditFile); v != "" {
@@ -127,7 +127,7 @@ func (c *JsonConf) AuditFile() string {
 	return ""
 }
 
-func (c *JsonConf) AuditURL() string {
+func (c *JSONConf) AuditURL() string {
 
 	if c.cfg.AuditURL != nil {
 		if v := strings.TrimSpace(*c.cfg.AuditURL); v != "" {
@@ -141,7 +141,7 @@ func (c *JsonConf) AuditURL() string {
 	return ""
 }
 
-func (c *JsonConf) CryptoKey() string {
+func (c *JSONConf) CryptoKey() string {
 
 	if c.cfg.CryptoKey != nil {
 		if v := strings.TrimSpace(*c.cfg.CryptoKey); v != "" {
@@ -155,7 +155,7 @@ func (c *JsonConf) CryptoKey() string {
 	return ""
 }
 
-func (c *JsonConf) DSN() string {
+func (c *JSONConf) DSN() string {
 
 	if c.cfg.DSN != nil {
 		if v := strings.TrimSpace(*c.cfg.DSN); v != "" {

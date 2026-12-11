@@ -57,13 +57,13 @@ func main() {
 	flag.Parse()
 
 	jsonCfgPath := jsonConfigPath(agFlags)
-	configAgentJson, err := configAgent.NewJson(jsonCfgPath, nil)
+	configAgentJSON, err := configAgent.NewJson(jsonCfgPath, nil)
 	if err != nil {
 		logApp.Error("error", fmt.Errorf("error load json config: %w", err))
 		return
 	}
 
-	configAgentEnv, err := configAgent.NewEnv(configAgentJson)
+	configAgentEnv, err := configAgent.NewEnv(configAgentJSON)
 	if err != nil {
 		logApp.Error("error", fmt.Errorf("error creating configAgent environment variable: %w", err))
 		return

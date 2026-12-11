@@ -9,8 +9,8 @@ import (
 	"time"
 )
 
-// JsonConf — слой конфигурации из JSON-файла.
-type JsonConf struct {
+// JSONConf — слой конфигурации из JSON-файла.
+type JSONConf struct {
 	cfg         jsonCfg
 	cfgProvider ConfigProvider
 }
@@ -31,10 +31,10 @@ type jsonCfg struct {
 // cfgProvider — внутренний слой (env/flag/default), которому делегируем (на случай, если поменяется приоритет).
 //
 // Ошибки чтения/парсинга/валидации JSON возвращаются сразу, чтобы битый конфиг падал на старте, а не в середине работы.
-func NewJson(filePath string, cfgProvider ConfigProvider) (*JsonConf, error) {
+func NewJson(filePath string, cfgProvider ConfigProvider) (*JSONConf, error) {
 	filePath = strings.TrimSpace(filePath)
 
-	jsonConf := &JsonConf{
+	jsonConf := &JSONConf{
 		cfgProvider: cfgProvider,
 	}
 
@@ -48,7 +48,7 @@ func NewJson(filePath string, cfgProvider ConfigProvider) (*JsonConf, error) {
 	return jsonConf, nil
 }
 
-func (c *JsonConf) Address() string {
+func (c *JSONConf) Address() string {
 	if c.cfg.Addr != nil {
 		if v := strings.TrimSpace(*c.cfg.Addr); v != "" {
 			return v
@@ -60,7 +60,7 @@ func (c *JsonConf) Address() string {
 	return ""
 }
 
-func (c *JsonConf) ReportInterval() uint {
+func (c *JSONConf) ReportInterval() uint {
 	if c.cfg.IntervalReport != nil && *c.cfg.IntervalReport != "" {
 		if v, err := intervalSeconds(c.cfg.IntervalReport); err == nil {
 			return v
@@ -72,7 +72,7 @@ func (c *JsonConf) ReportInterval() uint {
 	return 0
 }
 
-func (c *JsonConf) PollInterval() uint {
+func (c *JSONConf) PollInterval() uint {
 	if c.cfg.IntervalPoll != nil && *c.cfg.IntervalPoll != "" {
 		if v, err := intervalSeconds(c.cfg.IntervalPoll); err == nil {
 			return v
@@ -85,7 +85,7 @@ func (c *JsonConf) PollInterval() uint {
 	return 0
 }
 
-func (c *JsonConf) SignKey() string {
+func (c *JSONConf) SignKey() string {
 	if c.cfg.Key != nil && *c.cfg.Key != "" {
 		return *c.cfg.Key
 	}
@@ -95,7 +95,7 @@ func (c *JsonConf) SignKey() string {
 	return ""
 }
 
-func (c *JsonConf) RateLimit() uint {
+func (c *JSONConf) RateLimit() uint {
 	if c.cfg.RateLimit != nil {
 		return *c.cfg.RateLimit
 	}
@@ -105,7 +105,7 @@ func (c *JsonConf) RateLimit() uint {
 	return 0
 }
 
-func (c *JsonConf) CryptoKey() string {
+func (c *JSONConf) CryptoKey() string {
 	if c.cfg.CryptoKey != nil && *c.cfg.CryptoKey != "" {
 		return *c.cfg.CryptoKey
 	}
@@ -117,7 +117,7 @@ func (c *JsonConf) CryptoKey() string {
 
 // validate проверяет поля, заданные в JSON: интервалы должны парситься
 // в положительный duration (иначе NewTicker(0) запаникует), rate_limit > 0.
-func (c *JsonConf) validate() error {
+func (c *JSONConf) validate() error {
 	if _, err := intervalSeconds(c.cfg.IntervalReport); err != nil {
 		return fmt.Errorf("report_interval: %w", err)
 	}

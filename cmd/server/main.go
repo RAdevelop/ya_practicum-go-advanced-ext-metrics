@@ -349,12 +349,12 @@ func jsonConfigPath(srvFlags *serverFlags) string {
 func configServerInit(srvFlags *serverFlags) (*configServer.Config, error) {
 
 	jsonCfgPath := jsonConfigPath(srvFlags)
-	configServerJson, err := configServer.NewJson(jsonCfgPath, nil)
+	configServerJSON, err := configServer.NewJson(jsonCfgPath, nil)
 	if err != nil {
 		return nil, fmt.Errorf("error load json config: %w", err)
 	}
 
-	configServerEnv, err := configServer.NewEnv(configServerJson)
+	configServerEnv, err := configServer.NewEnv(configServerJSON)
 	if err != nil {
 		return nil, fmt.Errorf("error load env config: %w", err)
 	}
