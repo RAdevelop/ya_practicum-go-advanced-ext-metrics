@@ -150,15 +150,20 @@ func main() {
 		Handler: r,
 	}
 
-	// по сигналу останавливаем HTTP-сервер
+	// shutdownDone получает результат Shutdown. main ждёт его после
+	// ListenAndServe, чтобы финальный снапшот не начался раньше, чем
+	// завершатся все активные обработчики.
+	shutdownDone := make(chan error, 1)
+
 	go func() {
 		<-ctx.Done()
 		logApp.Info("shutdown signal received, stopping HTTP server")
 		shutdownCtx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cancel()
-		if errShutdown := srv.Shutdown(shutdownCtx); errShutdown != nil {
-			logApp.Error("server shutdown", "error", errShutdown)
-		}
+		// Shutdown возвращается, когда все активные соединения завершены
+		// или когда истёк shutdownCtx.
+		shutdownErr := srv.Shutdown(shutdownCtx)
+		shutdownDone <- shutdownErr
 		logApp.Info("HTTP server stopped")
 	}()
 
@@ -168,9 +173,20 @@ func main() {
 		return
 	}
 
+	logApp.Info("HTTP server listener closed, waiting for active handlers to finish")
+
+	// Дожидаемся результата Shutdown: ListenAndServe вернулся сразу после
+	// закрытия слушателя, а Shutdown ещё ждёт активные обработчики. Без
+	// этого финальный снапшот мог бы не включить метрику из последнего
+	// запроса, который ещё обрабатывается.
+	if shutdownErr := <-shutdownDone; shutdownErr != nil {
+		logApp.Error("server shutdown", "error", shutdownErr)
+	}
+
 	logApp.Info("HTTP server shut down, starting graceful shutdown")
 
-	// Сервер остановлен — новые события аудита не появляются.
+	// Сервер остановлен, все активные обработчики завершены — новые события
+	// аудита не появляются, все изменения метрик уже в хранилище.
 	// Финальный снапшот: тик-горутина уже не сработает по отменённому контексту.
 	if useMemoryStorage {
 		if err = metricManager.MetricSnapshotSave(context.Background()); err != nil {
