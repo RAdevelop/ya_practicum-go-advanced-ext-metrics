@@ -5,12 +5,14 @@ import (
 	"bytes"
 	"compress/gzip"
 	"context"
+	"crypto/rsa"
 	"encoding/json"
 	"io"
 	"net/http"
 	"sync"
 
 	"github.com/RAdevelop/ya_practicum-go-advanced-ext-metrics/internal/config/agent"
+	"github.com/RAdevelop/ya_practicum-go-advanced-ext-metrics/internal/crypto"
 	"github.com/RAdevelop/ya_practicum-go-advanced-ext-metrics/internal/headers"
 	models "github.com/RAdevelop/ya_practicum-go-advanced-ext-metrics/internal/model"
 	"github.com/RAdevelop/ya_practicum-go-advanced-ext-metrics/internal/retryer"
@@ -30,14 +32,16 @@ import (
 type HTTPAgent struct {
 	client *resty.Client
 	config agent.ConfigProvider
+	pubKey *rsa.PublicKey // nil — шифрование выключено
 }
 
 // New — конструктор агента. Принимает настроенный resty.Client
 // и провайдер конфигурации (адрес сервера, ключ подписи).
-func New(client *resty.Client, config agent.ConfigProvider) *HTTPAgent {
+func New(client *resty.Client, config agent.ConfigProvider, pubKey *rsa.PublicKey) *HTTPAgent {
 	return &HTTPAgent{
 		client: client,
 		config: config,
+		pubKey: pubKey,
 	}
 }
 
@@ -67,19 +71,37 @@ func (a HTTPAgent) sendPostJSON(ctx context.Context, url string, v any) (*http.R
 		return nil, err
 	}
 
+	// gzip сжимает открытый JSON (эффективно), затем шифруем.
 	body, err = compress(body)
 	if err != nil {
 		return nil, err
+	}
+
+	encrypted := false
+	if a.pubKey != nil {
+		body, err = crypto.Encrypt(a.pubKey, body)
+		if err != nil {
+			return nil, err
+		}
+		encrypted = true
 	}
 
 	req := a.client.R().
 		SetContext(ctx).
 		SetHeader("Content-Type", "application/json").
 		SetDoNotParseResponse(true).
-		SetHeader("Content-Encoding", "gzip").
 		SetHeader("Accept-Encoding", "gzip").
 		SetBody(body)
 
+	if encrypted {
+		// По сети идёт шифротекст, не gzip — Content-Encoding не выставляем.
+		req.SetHeader(headers.EncryptedHeader, headers.EncryptedValue)
+	} else {
+		req.SetHeader("Content-Encoding", "gzip")
+	}
+
+	// HMAC по финальному телу (шифротексту). SignCheck на сервере читает
+	// сырое тело до Decrypt — подпись сойдётся.
 	if a.config.SignKey() != "" {
 		req.SetHeader(headers.HashHeader, sign.SHA256(body, a.config.SignKey()))
 	}

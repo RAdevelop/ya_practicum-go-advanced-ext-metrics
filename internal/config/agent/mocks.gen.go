@@ -79,6 +79,50 @@ func (_c *MockConfigProvider_Address_Call) RunAndReturn(run func() string) *Mock
 	return _c
 }
 
+// CryptoKey provides a mock function for the type MockConfigProvider
+func (_mock *MockConfigProvider) CryptoKey() string {
+	ret := _mock.Called()
+
+	if len(ret) == 0 {
+		panic("no return value specified for CryptoKey")
+	}
+
+	var r0 string
+	if returnFunc, ok := ret.Get(0).(func() string); ok {
+		r0 = returnFunc()
+	} else {
+		r0 = ret.Get(0).(string)
+	}
+	return r0
+}
+
+// MockConfigProvider_CryptoKey_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'CryptoKey'
+type MockConfigProvider_CryptoKey_Call struct {
+	*mock.Call
+}
+
+// CryptoKey is a helper method to define mock.On call
+func (_e *MockConfigProvider_Expecter) CryptoKey() *MockConfigProvider_CryptoKey_Call {
+	return &MockConfigProvider_CryptoKey_Call{Call: _e.mock.On("CryptoKey")}
+}
+
+func (_c *MockConfigProvider_CryptoKey_Call) Run(run func()) *MockConfigProvider_CryptoKey_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run()
+	})
+	return _c
+}
+
+func (_c *MockConfigProvider_CryptoKey_Call) Return(s string) *MockConfigProvider_CryptoKey_Call {
+	_c.Call.Return(s)
+	return _c
+}
+
+func (_c *MockConfigProvider_CryptoKey_Call) RunAndReturn(run func() string) *MockConfigProvider_CryptoKey_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // PollInterval provides a mock function for the type MockConfigProvider
 func (_mock *MockConfigProvider) PollInterval() uint {
 	ret := _mock.Called()
