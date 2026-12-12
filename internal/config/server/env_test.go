@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func TestEnv_Address(t *testing.T) {
+func TestEnv(t *testing.T) {
 
 	type want struct {
 		addr            string

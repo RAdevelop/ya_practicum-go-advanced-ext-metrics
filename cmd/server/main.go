@@ -15,7 +15,6 @@ import (
 	_ "net/http/pprof"
 	"os"
 	"os/signal"
-	"path/filepath"
 	"strings"
 	"syscall"
 	"time"
@@ -36,24 +35,11 @@ import (
 )
 
 var (
-	buildVersion string
-	buildDate    string
-	buildCommit  string
-)
-
-type serverFlags struct {
-	address          *string
-	storeInterval    *uint
-	fileStoragePath  *string
-	restore          *bool
-	dbDSN            *string
+	buildVersion     string
+	buildDate        string
+	buildCommit      string
 	useMemoryStorage bool
-	signKey          *string
-	auditFile        *string
-	auditURL         *string
-	cryptoKey        *string
-	config           *string
-}
+)
 
 func main() {
 
@@ -65,21 +51,26 @@ func main() {
 	logApp := logger.New()
 	logApp.Info("service starting")
 
-	srvFlags := &serverFlags{}
-	srvFlags.address = flag.String("a", "localhost:8080", `Server address pattern: "host:port"`)
-	srvFlags.storeInterval = flag.Uint("i", 300, `интервал времени в секундах, по истечении которого текущие показания сервера сохраняются на диск (по умолчанию 300 секунд, значение 0 делает запись синхронной)`)
-	srvFlags.fileStoragePath = flag.String("f", "dump/metrics/iter9.json", `путь до файла, куда сохраняются текущие значения`)
-	srvFlags.restore = flag.Bool("r", true, `булево значение (true/false), определяющее, следует ли загружать ранее сохранённые значения из указанного файла при старте сервера.`)
-	srvFlags.dbDSN = flag.String("d", "", `Строка с адресом подключения к БД`)
-	srvFlags.signKey = flag.String("k", "", `Ключ для проверки подписи запроса, и для подписи ответа`)
-	srvFlags.auditFile = flag.String("audit-file", "dump/audit/metric.json", `Путь к файлу, в который сохраняются логи аудита. Если параметр не передан, аудит должен быть отключён.`)
-	srvFlags.auditURL = flag.String("audit-url", "", `Полный URL, по которому отправляются логи аудита. Если параметр не передан, аудит должен быть отключён.`)
-	srvFlags.cryptoKey = flag.String("crypto-key", "", `Путь до файла с приватным ключом (PEM)`)
-	srvFlags.config = flag.String("c", "", `Путь до JSON-файла конфигурации`)
-	flag.StringVar(srvFlags.config, "config", "", `Путь до JSON-файла конфигурации (синоним -c)`)
+	srvFlags := &configServer.Flags{}
+	srvFlags.Address = flag.String("a", "localhost:8080", `Server address pattern: "host:port"`)
+	srvFlags.StoreInterval = flag.Uint("i", 300, `интервал времени в секундах, по истечении которого текущие показания сервера сохраняются на диск (по умолчанию 300 секунд, значение 0 делает запись синхронной)`)
+	srvFlags.FileStoragePath = flag.String("f", "dump/metrics/iter9.json", `путь до файла, куда сохраняются текущие значения`)
+	srvFlags.Restore = flag.Bool("r", true, `булево значение (true/false), определяющее, следует ли загружать ранее сохранённые значения из указанного файла при старте сервера.`)
+	srvFlags.DbDSN = flag.String("d", "", `Строка с адресом подключения к БД`)
+	srvFlags.SignKey = flag.String("k", "", `Ключ для проверки подписи запроса, и для подписи ответа`)
+	srvFlags.AuditFile = flag.String("audit-file", "dump/audit/metric.json", `Путь к файлу, в который сохраняются логи аудита. Если параметр не передан, аудит должен быть отключён.`)
+	srvFlags.AuditURL = flag.String("audit-url", "", `Полный URL, по которому отправляются логи аудита. Если параметр не передан, аудит должен быть отключён.`)
+	srvFlags.CryptoKey = flag.String("crypto-key", "", `Путь до файла с приватным ключом (PEM)`)
+	srvFlags.Config = flag.String("c", "", `Путь до JSON-файла конфигурации`)
+	flag.StringVar(srvFlags.Config, "config", "", `Путь до JSON-файла конфигурации (синоним -c)`)
 	flag.Parse()
 
-	serverConfig, err := configServerInit(srvFlags)
+	explicitFlags := make(map[string]bool)
+	flag.Visit(func(f *flag.Flag) {
+		explicitFlags[f.Name] = true
+	})
+
+	serverConfig, err := configServerInit(srvFlags, explicitFlags)
 	if err != nil {
 		logApp.Error("configServerInit", "error", err)
 		return
@@ -101,16 +92,16 @@ func main() {
 
 	if dbConfig.DSN() == "" {
 		metricStorage = repository.NewMemory()
-		srvFlags.useMemoryStorage = true
+		useMemoryStorage = true
 	} else {
 		var db *database.DB
 		db, err = database.NewDB(ctx, dbConfig, logApp)
 		if err != nil {
-			srvFlags.useMemoryStorage = true
+			useMemoryStorage = true
 			logApp.Error("db", "error", err)
 		} else {
 			defer db.Close()
-			srvFlags.useMemoryStorage = false
+			useMemoryStorage = false
 		}
 
 		metricStorage = repository.NewDatabase(db)
@@ -142,7 +133,7 @@ func main() {
 	h := handler.New(metricManager, appContext)
 	r := router.New(h, appContext)
 
-	if srvFlags.useMemoryStorage {
+	if useMemoryStorage {
 		metricSnapshotTask(ctx, metricManager, logApp, serverConfig)
 	}
 
@@ -181,7 +172,7 @@ func main() {
 
 	// Сервер остановлен — новые события аудита не появляются.
 	// Финальный снапшот: тик-горутина уже не сработает по отменённому контексту.
-	if srvFlags.useMemoryStorage {
+	if useMemoryStorage {
 		if err = metricManager.MetricSnapshotSave(context.Background()); err != nil {
 			logApp.Error("final MetricSnapshotSave", "error", err)
 		} else {
@@ -234,47 +225,6 @@ func saver(ctx context.Context, metricManager service.MetricManagementAble, logg
 				logger.Error("MetricInitializer", "error", err)
 			}
 		}
-	}
-}
-
-func serverConfigUpdateByFlags(serverConfig *configServer.Config, srvFlags *serverFlags) {
-
-	if serverConfig == nil || srvFlags == nil {
-		return
-	}
-
-	if serverConfig.Address() == "" && srvFlags.address != nil && *srvFlags.address != "" {
-		serverConfig.AddressSet(*srvFlags.address)
-	}
-
-	if serverConfig.StoreInterval() == nil {
-		serverConfig.StoreIntervalSet(srvFlags.storeInterval)
-	}
-	if serverConfig.FileStoragePath() == "" && srvFlags.fileStoragePath != nil && *srvFlags.fileStoragePath != "" {
-		serverConfig.FileStoragePathSet(*srvFlags.fileStoragePath)
-	}
-
-	if serverConfig.Restore() == nil {
-		serverConfig.RestoreSet(srvFlags.restore)
-	}
-	if serverConfig.SignKey() == "" && srvFlags.signKey != nil {
-		serverConfig.SignKeySet(*srvFlags.signKey)
-	}
-	if serverConfig.AuditFile() == "" && srvFlags.auditFile != nil && *srvFlags.auditFile != "" {
-
-		cwd, _ := os.Getwd()
-		serverConfig.AuditFileSet(filepath.Join(cwd, *srvFlags.auditFile))
-	}
-	if serverConfig.AuditURL() == "" && srvFlags.auditURL != nil && *srvFlags.auditURL != "" {
-		serverConfig.AuditURLSet(*srvFlags.auditURL)
-	}
-
-	if serverConfig.CryptoKey() == "" && srvFlags.cryptoKey != nil {
-		serverConfig.CryptoKeySet(*srvFlags.cryptoKey)
-	}
-
-	if serverConfig.DSN() == "" && srvFlags.dbDSN != nil {
-		serverConfig.DSNSet(*srvFlags.dbDSN)
 	}
 }
 
@@ -339,10 +289,10 @@ func cryptoPrivateKey(serverConfig *configServer.Config) (*rsa.PrivateKey, error
 	return privateKey, nil
 }
 
-func jsonConfigPath(srvFlags *serverFlags) string {
+func jsonConfigPath(srvFlags *configServer.Flags) string {
 	var jsonFilePath string
-	if srvFlags.config != nil && strings.TrimSpace(*srvFlags.config) != "" {
-		jsonFilePath = strings.TrimSpace(*srvFlags.config)
+	if srvFlags.Config != nil && strings.TrimSpace(*srvFlags.Config) != "" {
+		jsonFilePath = strings.TrimSpace(*srvFlags.Config)
 	} else if v, ok := os.LookupEnv("CONFIG"); ok {
 		if v = strings.TrimSpace(v); v != "" {
 			jsonFilePath = v
@@ -351,8 +301,7 @@ func jsonConfigPath(srvFlags *serverFlags) string {
 	return jsonFilePath
 }
 
-func configServerInit(srvFlags *serverFlags) (*configServer.Config, error) {
-
+func configServerInit(srvFlags *configServer.Flags, explicitFlags map[string]bool) (*configServer.Config, error) {
 	jsonCfgPath := jsonConfigPath(srvFlags)
 	configServerJSON, err := configServer.NewJSON(jsonCfgPath, nil)
 	if err != nil {
@@ -363,10 +312,10 @@ func configServerInit(srvFlags *serverFlags) (*configServer.Config, error) {
 	if err != nil {
 		return nil, fmt.Errorf("error load env config: %w", err)
 	}
-	serverConfig := configServer.New(configServerEnv)
-	serverConfigUpdateByFlags(serverConfig, srvFlags)
 
-	return serverConfig, nil
+	flagLayer := configServer.NewFlag(srvFlags, explicitFlags, configServerEnv)
+
+	return configServer.New(flagLayer), nil
 }
 
 func dbConfigInit(serverConfig *configServer.Config) (*configDB.Config, error) {
