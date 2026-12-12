@@ -195,20 +195,15 @@ func TestHttpAgent_Update(t *testing.T) {
 				mockConfigProviderServer.EXPECT().CryptoKey().Maybe().Return("")
 			}
 
-			var privKey *rsa.PrivateKey
-			if mockConfigProviderServer.CryptoKey() != "" {
-				var err error
-				privKey, err = crypto.LoadPrivateKey(mockConfigProviderServer.CryptoKey())
-				if err != nil {
-					logApp.Error("load private key", "err", err)
-					return
-				}
+			privateKey, err := loadPrivateKey(t, mockConfigProviderServer)
+			if err != nil {
+				t.Fatalf("failed to load private key: %v", err)
 			}
 
 			serverContext := &appcontext.AppContext{
 				Logger:     logApp,
 				Config:     mockConfigProviderServer,
-				PrivateKey: privKey,
+				PrivateKey: privateKey,
 			}
 
 			//agent
@@ -224,14 +219,9 @@ func TestHttpAgent_Update(t *testing.T) {
 				mockConfigProviderAgent.EXPECT().CryptoKey().Maybe().Return("")
 			}
 
-			var pubKey *rsa.PublicKey
-			if mockConfigProviderAgent.CryptoKey() != "" {
-				var err error
-				pubKey, err = crypto.LoadPublicKey(mockConfigProviderAgent.CryptoKey())
-				if err != nil {
-					logApp.Error("load public key", "err", err)
-					return
-				}
+			pubKey, err := loadPublicKey(t, mockConfigProviderAgent)
+			if err != nil {
+				t.Fatalf("failed to load public key: %v", err)
 			}
 
 			h := handler.New(metricManager, serverContext)
@@ -253,4 +243,34 @@ func TestHttpAgent_Update(t *testing.T) {
 			assert.NoError(t, resp.Body.Close())
 		})
 	}
+}
+
+func loadPrivateKey(t *testing.T, mockConfigProviderServer server.ConfigProvider) (*rsa.PrivateKey, error) {
+	t.Helper()
+
+	if mockConfigProviderServer.CryptoKey() == "" {
+		return nil, nil
+	}
+
+	privateKey, err := crypto.LoadPrivateKey(mockConfigProviderServer.CryptoKey())
+	if err != nil {
+		return nil, err
+	}
+
+	return privateKey, nil
+}
+
+func loadPublicKey(t *testing.T, mockConfigProviderAgent agent.ConfigProvider) (*rsa.PublicKey, error) {
+	t.Helper()
+
+	if mockConfigProviderAgent.CryptoKey() == "" {
+		return nil, nil
+	}
+
+	publicKey, err := crypto.LoadPublicKey(mockConfigProviderAgent.CryptoKey())
+	if err != nil {
+
+		return nil, err
+	}
+	return publicKey, nil
 }
