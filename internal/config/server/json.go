@@ -30,10 +30,12 @@ type jsonCfg struct {
 }
 
 // NewJSON создаёт слой JSON-конфигурации.
-// filePath — пусь к файлу конфигурации
-// cfgProvider — внутренний слой (env/flag/default), которому делегируем (на случай, если поменяется приоритет).
+// filePath — путь к файлу конфигурации.
+// cfgProvider — внутренний слой (env/flag/default), которому делегируем
+// (на случай, если поменяется приоритет).
 //
-// Ошибки чтения/парсинга/валидации JSON возвращаются сразу, чтобы битый конфиг падал на старте, а не в середине работы.
+// Ошибки чтения/парсинга/валидации JSON возвращаются сразу, чтобы битый
+// конфиг падал на старте, а не в середине работы.
 func NewJSON(filePath string, cfgProvider ConfigProvider) (*JSONConf, error) {
 	filePath = strings.TrimSpace(filePath)
 
@@ -42,9 +44,11 @@ func NewJSON(filePath string, cfgProvider ConfigProvider) (*JSONConf, error) {
 	}
 
 	if filePath != "" {
-		err := loadJSON(filePath, &jsonConf.cfg)
-		if err != nil {
+		if err := loadJSON(filePath, &jsonConf.cfg); err != nil {
 			return nil, err
+		}
+		if err := jsonConf.validate(); err != nil {
+			return nil, fmt.Errorf("validate config %q: %w", filePath, err)
 		}
 	}
 
@@ -52,42 +56,46 @@ func NewJSON(filePath string, cfgProvider ConfigProvider) (*JSONConf, error) {
 }
 
 func (c *JSONConf) Address() string {
-
 	if c.cfg.Addr != nil {
 		if v := strings.TrimSpace(*c.cfg.Addr); v != "" {
 			return v
 		}
 	}
-
 	if c.cfgProvider != nil {
 		return c.cfgProvider.Address()
 	}
 	return ""
 }
+
 func (c *JSONConf) StoreInterval() *time.Duration {
 	if c.cfg.MetricStoreInterval != nil && *c.cfg.MetricStoreInterval != "" {
-		if v, err := intervalDuration(c.cfg.MetricStoreInterval); err == nil {
-			return v
+		v, err := intervalDuration(c.cfg.MetricStoreInterval)
+		if err != nil {
+			// Не должно случиться: NewJSON провалидировал.
+			// Не делегируем, иначе вместо синхронной записи
+			// может включиться сохранение по таймеру.
+			return nil
 		}
+		return v // включая указатель на 0
 	}
 	if c.cfgProvider != nil {
 		return c.cfgProvider.StoreInterval()
 	}
 	return nil
 }
-func (c *JSONConf) FileStoragePath() string {
 
+func (c *JSONConf) FileStoragePath() string {
 	if c.cfg.MetricFileStoragePath != nil {
 		if v := strings.TrimSpace(*c.cfg.MetricFileStoragePath); v != "" {
 			return v
 		}
 	}
-
 	if c.cfgProvider != nil {
 		return c.cfgProvider.FileStoragePath()
 	}
 	return ""
 }
+
 func (c *JSONConf) Restore() *bool {
 	if c.cfg.MetricRestore != nil {
 		return c.cfg.MetricRestore
@@ -99,13 +107,11 @@ func (c *JSONConf) Restore() *bool {
 }
 
 func (c *JSONConf) SignKey() string {
-
 	if c.cfg.Key != nil {
 		if v := strings.TrimSpace(*c.cfg.Key); v != "" {
 			return v
 		}
 	}
-
 	if c.cfgProvider != nil {
 		return c.cfgProvider.SignKey()
 	}
@@ -113,28 +119,23 @@ func (c *JSONConf) SignKey() string {
 }
 
 func (c *JSONConf) AuditFile() string {
-
 	if c.cfg.AuditFile != nil {
 		if v := strings.TrimSpace(*c.cfg.AuditFile); v != "" {
 			return v
 		}
 	}
-
 	if c.cfgProvider != nil {
 		return c.cfgProvider.AuditFile()
 	}
-
 	return ""
 }
 
 func (c *JSONConf) AuditURL() string {
-
 	if c.cfg.AuditURL != nil {
 		if v := strings.TrimSpace(*c.cfg.AuditURL); v != "" {
 			return v
 		}
 	}
-
 	if c.cfgProvider != nil {
 		return c.cfgProvider.AuditURL()
 	}
@@ -142,13 +143,11 @@ func (c *JSONConf) AuditURL() string {
 }
 
 func (c *JSONConf) CryptoKey() string {
-
 	if c.cfg.CryptoKey != nil {
 		if v := strings.TrimSpace(*c.cfg.CryptoKey); v != "" {
 			return v
 		}
 	}
-
 	if c.cfgProvider != nil {
 		return c.cfgProvider.CryptoKey()
 	}
@@ -156,20 +155,18 @@ func (c *JSONConf) CryptoKey() string {
 }
 
 func (c *JSONConf) DSN() string {
-
 	if c.cfg.DSN != nil {
 		if v := strings.TrimSpace(*c.cfg.DSN); v != "" {
 			return v
 		}
 	}
-
 	if c.cfgProvider != nil {
 		return c.cfgProvider.DSN()
 	}
 	return ""
 }
 
-const maxConfigSize = 512 * 1024 // 512 Kib
+const maxConfigSize = 512 * 1024 // 512 KiB
 
 func loadJSON(path string, cfg *jsonCfg) (err error) {
 	info, err := os.Stat(path)
@@ -201,11 +198,21 @@ func loadJSON(path string, cfg *jsonCfg) (err error) {
 	return nil
 }
 
+// validate проверяет поля, заданные в JSON. store_interval должен
+// парситься в duration >= 0; "0s" валиден (синхронная запись).
+func (c *JSONConf) validate() error {
+	if _, err := intervalDuration(c.cfg.MetricStoreInterval); err != nil {
+		return fmt.Errorf("store_interval: %w", err)
+	}
+	return nil
+}
+
 // intervalDuration парсит строку в duration.
 //
-// Ошибка, если строка непустая, но не парсится, отрицательна или равна 0.
-// Пустая строка/nil — это «не задано», возвращается (0, nil),
-// чтобы геттер мог делегировать нижнему слою без ошибки.
+// nil/"" — «не задано», возвращается (nil, nil): геттер делегирует нижнему слою.
+// "0s" — валидное значение (например, синхронная запись для store_interval).
+// Невалидная строка или отрицательный duration — ошибка; она должна всплыть
+// в NewJSON (eager), а не приводить к делегированию.
 func intervalDuration(s *string) (*time.Duration, error) {
 	if s == nil || *s == "" {
 		return nil, nil
@@ -214,8 +221,8 @@ func intervalDuration(s *string) (*time.Duration, error) {
 	if err != nil {
 		return nil, fmt.Errorf("parse duration %q: %w", *s, err)
 	}
-	if d <= 0 {
-		return nil, fmt.Errorf("duration %q must be > 0", *s)
+	if d < 0 {
+		return nil, fmt.Errorf("duration %q must be >= 0", *s)
 	}
 	return &d, nil
 }
