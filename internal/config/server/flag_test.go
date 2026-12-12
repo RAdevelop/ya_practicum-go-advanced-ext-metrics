@@ -29,7 +29,7 @@ func TestFlagConf(t *testing.T) {
 			StoreInterval:   new(uint(300)),
 			FileStoragePath: new("dump/metrics/iter9.json"),
 			Restore:         new(true),
-			DbDSN:           new(""),
+			DSN:             new(""),
 			SignKey:         new(""),
 			AuditFile:       new("dump/audit/metric.json"),
 			AuditURL:        new(""),

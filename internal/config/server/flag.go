@@ -10,7 +10,7 @@ type Flags struct {
 	StoreInterval   *uint
 	FileStoragePath *string
 	Restore         *bool
-	DbDSN           *string
+	DSN             *string
 	SignKey         *string
 	AuditFile       *string
 	AuditURL        *string
@@ -136,8 +136,8 @@ func (c *FlagConf) CryptoKey() string {
 }
 
 func (c *FlagConf) DSN() string {
-	if c.isSet("d") && c.cfg.DbDSN != nil {
-		if v := strings.TrimSpace(*c.cfg.DbDSN); v != "" {
+	if c.isSet("d") && c.cfg.DSN != nil {
+		if v := strings.TrimSpace(*c.cfg.DSN); v != "" {
 			return v
 		}
 	}
