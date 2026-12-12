@@ -45,51 +45,52 @@ test-cover: ## Запустить проверку покрытия тестам
 .PHONY: test
 test: ## Запустить локальные тесты
 	@echo "$(GREEN)=== Running tests ===$(NC)"
+	@${GO_GENERATE}
 	@${STATIC_LINT}
 	@${BUILD_RESET}
-	@${GO_GENERATE}
 	@${GO_TEST}
 	@echo "$(GREEN)✅ Tests completed$(NC)"
 
 .PHONY: test-c
 test-c: ## Запустить тесты без кэширования
 	@echo "$(GREEN)=== Running tests (verbose) ===$(NC)"
+	@${GO_GENERATE}
 	@${STATIC_LINT}
 	@${BUILD_RESET}
-	@${GO_GENERATE}
 	@${GO_TEST} -count=1
 	@echo "$(GREEN)✅ Tests completed$(NC)"
 
 .PHONY: test-v
 test-v: ## Запустить тесты с подробным выводом
 	@echo "$(GREEN)=== Running tests (verbose) ===$(NC)"
+	@${GO_GENERATE}
 	@${STATIC_LINT}
 	@${BUILD_RESET}
-	@${GO_GENERATE}
 	@${GO_TEST} -v
 	@echo "$(GREEN)✅ Tests completed$(NC)"
 
 .PHONY: test-vс
 test-vc: ## Запустить тесты с подробным выводом без кэширования
 	@echo "$(GREEN)=== Running tests (verbose) ===$(NC)"
+	@${GO_GENERATE}
 	@${STATIC_LINT}
 	@${BUILD_RESET}
-	@${GO_GENERATE}
 	@${GO_TEST} -v -count=1
 	@echo "$(GREEN)✅ Tests completed$(NC)"
 
 .PHONY: test-vr
 test-vr: ## Запустить тесты с подробным выводом без кэширования с проверкой race detection
 	@echo "$(GREEN)=== Running tests (race detection) ===$(NC)"
+	@${GO_GENERATE}
 	@${STATIC_LINT}
 	@${BUILD_RESET}
-	@${GO_GENERATE}
 	@${GO_TEST} -v -race
 	@echo "$(GREEN)✅ Tests completed$(NC)"
 
 .PHONY: test-iter
 test-iter: ## Запустить тесты практикума (make test-iter iter=номер_задания)
 	@echo "$(GREEN)=== Running tests (practicum) ===$(NC)"
+	@${GO_GENERATE}
 	@${STATIC_LINT}
 	@${BUILD_RESET}
 	@go build -ldflags "\
@@ -118,6 +119,7 @@ test-iter: ## Запустить тесты практикума (make test-iter
 .PHONY: test-iter10x
 test-iter10x: ## Запустить тесты практикума с 10 по 14 задание, они идут с БД (make test-iter10x iter=номер_задания)
 	@echo "$(GREEN)=== Running tests (practicum) ===$(NC)"
+	@${GO_GENERATE}
 	@${STATIC_LINT}
 	@${BUILD_RESET}
 	@go build -ldflags "\

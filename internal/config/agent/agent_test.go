@@ -14,6 +14,7 @@ func TestConfig(t *testing.T) {
 		pollIntervalMock   uint
 		key                string
 		rateLimit          uint
+		cryptoKey          string
 	}
 
 	type want struct {
@@ -22,6 +23,7 @@ func TestConfig(t *testing.T) {
 		pollInterval   uint
 		key            string
 		rateLimit      uint
+		cryptoKey      string
 	}
 
 	tests := []struct {
@@ -73,6 +75,7 @@ func TestConfig(t *testing.T) {
 			cfgProvider.EXPECT().PollInterval().Return(tt.given.pollIntervalMock)
 			cfgProvider.EXPECT().SignKey().Return(tt.given.key)
 			cfgProvider.EXPECT().RateLimit().Return(tt.given.rateLimit)
+			cfgProvider.EXPECT().CryptoKey().Return(tt.given.cryptoKey)
 
 			agentConfig := New(cfgProvider)
 			assert.Equal(t, tt.want.address, agentConfig.Address())
@@ -80,6 +83,7 @@ func TestConfig(t *testing.T) {
 			assert.Equal(t, tt.want.pollInterval, agentConfig.PollInterval())
 			assert.Equal(t, tt.want.key, agentConfig.SignKey())
 			assert.Equal(t, tt.want.rateLimit, agentConfig.RateLimit())
+			assert.Equal(t, tt.want.cryptoKey, agentConfig.CryptoKey())
 		})
 	}
 }

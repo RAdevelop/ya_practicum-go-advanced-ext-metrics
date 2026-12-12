@@ -2,11 +2,14 @@
 package appcontext
 
 import (
+	"crypto/rsa"
+
 	configServer "github.com/RAdevelop/ya_practicum-go-advanced-ext-metrics/internal/config/server"
 	"github.com/RAdevelop/ya_practicum-go-advanced-ext-metrics/internal/logger"
 )
 
 type AppContext struct {
-	Logger logger.Logger
-	Config configServer.ConfigProvider
+	Logger     logger.Logger
+	Config     configServer.ConfigProvider
+	PrivateKey *rsa.PrivateKey // nil — шифрование выключено
 }

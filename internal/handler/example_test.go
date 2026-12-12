@@ -58,7 +58,7 @@ func (f *fakeManager) MetricSnapshotLoad(context.Context) error { return nil }
 // newTestAppContext — контекст приложения для тестов:
 // реальный логгер + реальный конфиг сервера с интервалом сохранения больше нуля.
 func newTestAppContext() *appcontext.AppContext {
-	env, err := configServer.NewEnv()
+	env, err := configServer.NewEnv(nil)
 	if err != nil {
 		panic(err) // env-переменные в тестовом окружении обычно не заданы, NewEnv вернёт дефолты
 	}
@@ -68,7 +68,7 @@ func newTestAppContext() *appcontext.AppContext {
 	// Задаем интервал явно, чтобы в хендлере Update не срабатывал
 	// путь с синхронным MetricSnapshotSave (он нужен только при interval == 0).
 	interval := uint(10)
-	cfg.StoreIntervalSet(&interval)
+	cfg.StoreIntervalSet(new(interval))
 
 	return &appcontext.AppContext{
 		Logger: logger.New(),
@@ -244,6 +244,6 @@ func ExampleMetric_List() {
 	// true
 }
 
-// вспомогательные конструкторы указателей
+// Вспомогательные конструкторы указателей
 func int64ptr(v int64) *int64       { return &v }
 func float64ptr(v float64) *float64 { return &v }

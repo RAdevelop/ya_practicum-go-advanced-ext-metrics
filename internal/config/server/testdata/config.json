@@ -1,0 +1,11 @@
+{
+  "address": "localhost:8080",
+  "store_interval": "1s",
+  "store_file": "/path/to/file.db",
+  "restore": true,
+  "key": "sign_key",
+  "audit_file": "audit_file",
+  "audit_url": "audit_url",
+  "database_dsn": "dsn",
+  "crypto_key": "/path/to/key.pem"
+}
