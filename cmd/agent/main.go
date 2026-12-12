@@ -33,49 +33,32 @@ var (
 	buildCommit  string
 )
 
-type agentFlags struct {
-	Address        *agent.ServerAddress
-	IntervalReport *uint
-	IntervalPoll   *uint
-	SignKey        *string
-	RateLimit      *uint
-	CryptoKey      *string
-	Config         *string
-}
-
 func main() {
 
 	printBuildInfo()
 
 	logApp := logger.New()
-	agFlags := &agentFlags{}
-	agFlags.Address = &agent.ServerAddress{Host: "localhost", Port: 8080}
-
-	flag.Var(agFlags.Address, "a", `Адрес сервера: "host:port" без схемы`)
-	agFlags.IntervalReport = flag.Uint("r", 10, `Частота в секундах для отправки метрик на сервер`)
-	agFlags.IntervalPoll = flag.Uint("p", 2, `Частота в секундах для сбора метрик`)
-	agFlags.SignKey = flag.String("k", "", `Ключ для подписи запроса`)
-	agFlags.RateLimit = flag.Uint("l", 10, `Количество одновременно исходящих запросов на сервер`)
-	agFlags.CryptoKey = flag.String("crypto-key", "", `Путь до файла с публичным ключом (PEM)`)
+	agFlags := &configAgent.Flags{}
+	agFlags.Address = flag.String("a", configAgent.Address, `Адрес сервера: "host:port" без схемы`)
+	agFlags.IntervalReport = flag.Uint("r", configAgent.ReportInterval, `Частота в секундах для отправки метрик на сервер`)
+	agFlags.IntervalPoll = flag.Uint("p", configAgent.PollInterval, `Частота в секундах для сбора метрик`)
+	agFlags.SignKey = flag.String("k", configAgent.SignKey, `Ключ для подписи запроса`)
+	agFlags.RateLimit = flag.Uint("l", configAgent.RateLimit, `Количество одновременно исходящих запросов на сервер`)
+	agFlags.CryptoKey = flag.String("crypto-key", configAgent.CryptoKey, `Путь до файла с публичным ключом (PEM)`)
 	agFlags.Config = flag.String("c", "", `Путь до JSON-файла конфигурации`)
 	flag.StringVar(agFlags.Config, "config", "", `Путь до JSON-файла конфигурации (синоним -c)`)
 	flag.Parse()
 
-	jsonCfgPath := jsonConfigPath(agFlags)
-	configAgentJSON, err := configAgent.NewJSON(jsonCfgPath, nil)
+	explicitFlags := make(map[string]bool)
+	flag.Visit(func(f *flag.Flag) {
+		explicitFlags[f.Name] = true
+	})
+
+	agentConfig, err := configAgentInit(agFlags, explicitFlags)
 	if err != nil {
-		logApp.Error("configAgentJSON", "error", fmt.Errorf("error load json config: %w", err))
+		logApp.Error("configAgentInit", "error", err)
 		return
 	}
-
-	configAgentEnv, err := configAgent.NewEnv(configAgentJSON)
-	if err != nil {
-		logApp.Error("configAgentEnv", "error", fmt.Errorf("error creating configAgent environment variable: %w", err))
-		return
-	}
-
-	agentConfig := configAgent.New(configAgentEnv)
-	agentConfigUpdate(agentConfig, agFlags)
 
 	pubKey, err := cryptoPublicKey(agentConfig)
 	if err != nil {
@@ -90,8 +73,7 @@ func main() {
 
 	// Контекст, отменяемый по SIGINT/SIGTERM/SIGQUIT.
 	// Отмена означает «пора останавливаться», но НЕ «оборвать in-flight запросы».
-	ctx, cancel := signal.NotifyContext(context.Background(),
-		syscall.SIGINT, syscall.SIGTERM, syscall.SIGQUIT)
+	ctx, cancel := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM, syscall.SIGQUIT)
 	defer cancel()
 
 	pollInterval := time.Duration(agentConfig.PollInterval()) * time.Second
@@ -154,37 +136,6 @@ func main() {
 	wg.Wait()
 }
 
-func agentConfigUpdate(agentConfig *configAgent.Config, agFlags *agentFlags) {
-
-	if agentConfig == nil || agFlags == nil {
-		return
-	}
-
-	if agentConfig.Address() == "" {
-		agentConfig.AddressSet(agFlags.Address.String())
-	}
-
-	if agentConfig.ReportInterval() == 0 && agFlags.IntervalReport != nil {
-		agentConfig.ReportIntervalSet(*agFlags.IntervalReport)
-	}
-
-	if agentConfig.PollInterval() == 0 && agFlags.IntervalPoll != nil {
-		agentConfig.PollIntervalSet(*agFlags.IntervalPoll)
-	}
-
-	if agentConfig.SignKey() == "" && agFlags.SignKey != nil {
-		agentConfig.SignKeySet(*agFlags.SignKey)
-	}
-
-	if agentConfig.RateLimit() == 0 && agFlags.RateLimit != nil {
-		agentConfig.RateLimitSet(*agFlags.RateLimit)
-	}
-
-	if agentConfig.CryptoKey() == "" && agFlags.CryptoKey != nil {
-		agentConfig.CryptoKeySet(*agFlags.CryptoKey)
-	}
-}
-
 func printBuildInfo() {
 	fmt.Printf("Build version: %s\n", orNA(buildVersion))
 	fmt.Printf("Build date: %s\n", orNA(buildDate))
@@ -198,7 +149,7 @@ func orNA(s string) string {
 	return s
 }
 
-func jsonConfigPath(agFlags *agentFlags) string {
+func jsonConfigPath(agFlags *configAgent.Flags) string {
 	var jsonFilePath string
 	if agFlags.Config != nil && strings.TrimSpace(*agFlags.Config) != "" {
 		jsonFilePath = strings.TrimSpace(*agFlags.Config)
@@ -221,4 +172,24 @@ func cryptoPublicKey(agentConfig *configAgent.Config) (*rsa.PublicKey, error) {
 		return nil, fmt.Errorf("load public key error %w", err)
 	}
 	return pubKey, nil
+}
+
+func configAgentInit(agFlags *configAgent.Flags, explicitFlags map[string]bool) (*configAgent.Config, error) {
+	jsonCfgPath := jsonConfigPath(agFlags)
+	configAgentJSON, err := configAgent.NewJSON(jsonCfgPath, configAgent.NewDefault())
+	if err != nil {
+		return nil, fmt.Errorf("error load json config: %w", err)
+	}
+
+	configAgentEnv, err := configAgent.NewEnv(configAgentJSON)
+	if err != nil {
+
+		return nil, fmt.Errorf("error creating configAgent environment variable: %w", err)
+	}
+
+	flagLayer := configAgent.NewFlag(agFlags, explicitFlags, configAgentEnv)
+
+	agentConfig := configAgent.New(flagLayer)
+
+	return agentConfig, nil
 }

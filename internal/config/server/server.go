@@ -63,8 +63,6 @@ func (c *Config) Address() string {
 func (c *Config) AddressSet(addr string) {
 	if addr != "" {
 		c.addr = addr
-	} else {
-		c.addr = "localhost:8080"
 	}
 }
 
@@ -75,8 +73,6 @@ func (c *Config) StoreIntervalSet(storeInterval *uint) {
 
 	if storeInterval != nil {
 		c.metricStoreInterval = new(time.Duration(*storeInterval) * time.Second)
-	} else {
-		c.metricStoreInterval = new(time.Duration(300) * time.Second)
 	}
 }
 
@@ -89,8 +85,6 @@ func (c *Config) FileStoragePathSet(fileStoragePath string) {
 	fileStoragePath = strings.TrimSpace(fileStoragePath)
 	if fileStoragePath != "" {
 		c.metricFileStoragePath = fileStoragePath
-	} else {
-		c.metricFileStoragePath = "dump/metrics/iter9.json"
 	}
 }
 
@@ -100,8 +94,6 @@ func (c *Config) Restore() *bool {
 func (c *Config) RestoreSet(metricRestore *bool) {
 	if metricRestore != nil {
 		c.metricRestore = metricRestore
-	} else {
-		c.metricRestore = new(true)
 	}
 }
 
@@ -122,8 +114,6 @@ func (c *Config) AuditFileSet(auditFile string) {
 	auditFile = strings.TrimSpace(auditFile)
 	if auditFile != "" {
 		c.auditFile = auditFile
-	} else {
-		c.auditFile = "dump/audit/metric.json"
 	}
 }
 

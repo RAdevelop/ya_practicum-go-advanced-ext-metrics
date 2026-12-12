@@ -52,15 +52,15 @@ func main() {
 	logApp.Info("service starting")
 
 	srvFlags := &configServer.Flags{}
-	srvFlags.Address = flag.String("a", "localhost:8080", `Server address pattern: "host:port"`)
-	srvFlags.StoreInterval = flag.Uint("i", 300, `интервал времени в секундах, по истечении которого текущие показания сервера сохраняются на диск (по умолчанию 300 секунд, значение 0 делает запись синхронной)`)
-	srvFlags.FileStoragePath = flag.String("f", "dump/metrics/iter9.json", `путь до файла, куда сохраняются текущие значения`)
-	srvFlags.Restore = flag.Bool("r", true, `булево значение (true/false), определяющее, следует ли загружать ранее сохранённые значения из указанного файла при старте сервера.`)
-	srvFlags.DbDSN = flag.String("d", "", `Строка с адресом подключения к БД`)
-	srvFlags.SignKey = flag.String("k", "", `Ключ для проверки подписи запроса, и для подписи ответа`)
-	srvFlags.AuditFile = flag.String("audit-file", "dump/audit/metric.json", `Путь к файлу, в который сохраняются логи аудита. Если параметр не передан, аудит должен быть отключён.`)
-	srvFlags.AuditURL = flag.String("audit-url", "", `Полный URL, по которому отправляются логи аудита. Если параметр не передан, аудит должен быть отключён.`)
-	srvFlags.CryptoKey = flag.String("crypto-key", "", `Путь до файла с приватным ключом (PEM)`)
+	srvFlags.Address = flag.String("a", configServer.Address, `Server address pattern: "host:port"`)
+	srvFlags.StoreInterval = flag.Uint("i", configServer.StoreInterval, `интервал времени в секундах, по истечении которого текущие показания сервера сохраняются на диск (по умолчанию 300 секунд, значение 0 делает запись синхронной)`)
+	srvFlags.FileStoragePath = flag.String("f", configServer.FileStoragePath, `путь до файла, куда сохраняются текущие значения`)
+	srvFlags.Restore = flag.Bool("r", configServer.Restore, `булево значение (true/false), определяющее, следует ли загружать ранее сохранённые значения из указанного файла при старте сервера.`)
+	srvFlags.DbDSN = flag.String("d", configServer.DSN, `Строка с адресом подключения к БД`)
+	srvFlags.SignKey = flag.String("k", configServer.SignKey, `Ключ для проверки подписи запроса, и для подписи ответа`)
+	srvFlags.AuditFile = flag.String("audit-file", configServer.AuditFile, `Путь к файлу, в который сохраняются логи аудита. Если параметр не передан, аудит должен быть отключён.`)
+	srvFlags.AuditURL = flag.String("audit-url", configServer.AuditURL, `Полный URL, по которому отправляются логи аудита. Если параметр не передан, аудит должен быть отключён.`)
+	srvFlags.CryptoKey = flag.String("crypto-key", configServer.CryptoKey, `Путь до файла с приватным ключом (PEM)`)
 	srvFlags.Config = flag.String("c", "", `Путь до JSON-файла конфигурации`)
 	flag.StringVar(srvFlags.Config, "config", "", `Путь до JSON-файла конфигурации (синоним -c)`)
 	flag.Parse()
@@ -303,7 +303,7 @@ func jsonConfigPath(srvFlags *configServer.Flags) string {
 
 func configServerInit(srvFlags *configServer.Flags, explicitFlags map[string]bool) (*configServer.Config, error) {
 	jsonCfgPath := jsonConfigPath(srvFlags)
-	configServerJSON, err := configServer.NewJSON(jsonCfgPath, nil)
+	configServerJSON, err := configServer.NewJSON(jsonCfgPath, configServer.NewDefault())
 	if err != nil {
 		return nil, fmt.Errorf("error load json config: %w", err)
 	}
