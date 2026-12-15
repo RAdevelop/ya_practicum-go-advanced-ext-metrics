@@ -27,6 +27,7 @@ type jsonCfg struct {
 	AuditURL              *string `json:"audit_url"`
 	CryptoKey             *string `json:"crypto_key"`
 	DSN                   *string `json:"database_dsn"`
+	TrustedSubnet         *string `json:"trusted_subnet"`
 }
 
 // NewJSON создаёт слой JSON-конфигурации.
@@ -162,6 +163,18 @@ func (c *JSONConf) DSN() string {
 	}
 	if c.cfgProvider != nil {
 		return c.cfgProvider.DSN()
+	}
+	return ""
+}
+
+func (c *JSONConf) TrustedSubnet() string {
+	if c.cfg.TrustedSubnet != nil {
+		if v := strings.TrimSpace(*c.cfg.TrustedSubnet); v != "" {
+			return v
+		}
+	}
+	if c.cfgProvider != nil {
+		return c.cfgProvider.TrustedSubnet()
 	}
 	return ""
 }

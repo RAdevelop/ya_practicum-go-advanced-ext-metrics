@@ -22,6 +22,7 @@ type envCfg struct {
 	AuditURL              string `env:"AUDIT_URL"`
 	CryptoKey             string `env:"CRYPTO_KEY"`
 	DSN                   string `env:"DATABASE_DSN"`
+	TrustedSubnet         string `env:"TRUSTED_SUBNET"`
 }
 
 func NewEnv(cfgProvider ConfigProvider) (*Env, error) {
@@ -139,6 +140,17 @@ func (env *Env) DSN() string {
 	}
 	if env.cfgProvider != nil {
 		return env.cfgProvider.DSN()
+	}
+	return ""
+}
+
+func (env *Env) TrustedSubnet() string {
+
+	if v := strings.TrimSpace(env.cfg.TrustedSubnet); v != "" {
+		return v
+	}
+	if env.cfgProvider != nil {
+		return env.cfgProvider.TrustedSubnet()
 	}
 	return ""
 }

@@ -16,6 +16,7 @@ type Flags struct {
 	AuditURL        *string
 	CryptoKey       *string
 	Config          *string
+	TrustedSubnet   *string
 }
 
 // FlagConf — слой конфигурации из явно заданных флагов.
@@ -143,6 +144,18 @@ func (c *FlagConf) DSN() string {
 	}
 	if c.cfgProvider != nil {
 		return c.cfgProvider.DSN()
+	}
+	return ""
+}
+
+func (c *FlagConf) TrustedSubnet() string {
+	if c.isSet("t") && c.cfg.TrustedSubnet != nil {
+		if v := strings.TrimSpace(*c.cfg.TrustedSubnet); v != "" {
+			return v
+		}
+	}
+	if c.cfgProvider != nil {
+		return c.cfgProvider.TrustedSubnet()
 	}
 	return ""
 }
