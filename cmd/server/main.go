@@ -63,6 +63,8 @@ func main() {
 	srvFlags.CryptoKey = flag.String("crypto-key", configServer.CryptoKey, `Путь до файла с приватным ключом (PEM)`)
 	srvFlags.Config = flag.String("c", "", `Путь до JSON-файла конфигурации`)
 	flag.StringVar(srvFlags.Config, "config", "", `Путь до JSON-файла конфигурации (синоним -c)`)
+	srvFlags.TrustedSubnet = flag.String("t", configServer.TrustedSubnet, `Строковое представление бесклассовой адресации (CIDR)`)
+
 	flag.Parse()
 
 	explicitFlags := make(map[string]bool)

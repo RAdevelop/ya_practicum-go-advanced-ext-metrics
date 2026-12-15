@@ -2,6 +2,8 @@
 package server
 
 import (
+	"fmt"
+	"net"
 	"strings"
 	"time"
 )
@@ -19,6 +21,7 @@ type ConfigProvider interface {
 	AuditURL() string
 	CryptoKey() string
 	DSN() string
+	TrustedSubnet() string
 }
 
 // Config - настройки для сервера
@@ -32,6 +35,7 @@ type Config struct {
 	auditURL              string
 	cryptoKey             string
 	dsn                   string
+	trustedSubnet         string
 }
 
 func New(cfg ConfigProvider) *Config {
@@ -52,6 +56,7 @@ func New(cfg ConfigProvider) *Config {
 	conf.AuditURLSet(cfg.AuditURL())
 	conf.CryptoKeySet(cfg.CryptoKey())
 	conf.DSNSet(cfg.DSN())
+	conf.TrustedSubnetSet(cfg.TrustedSubnet())
 
 	return conf
 }
@@ -147,4 +152,28 @@ func (c *Config) DSNSet(v string) {
 	if v != "" {
 		c.dsn = v
 	}
+}
+
+func (c *Config) TrustedSubnet() string {
+	return c.trustedSubnet
+}
+
+func (c *Config) TrustedSubnetSet(v string) {
+	v = strings.TrimSpace(v)
+	if v != "" {
+		c.trustedSubnet = v
+	}
+}
+
+// validateCIDR проверяет, что значение либо не задано (пустое),
+// либо является валидным CIDR-представлением.
+func validateCIDR(s string) error {
+	v := strings.TrimSpace(s)
+	if v == "" {
+		return nil
+	}
+	if _, _, err := net.ParseCIDR(v); err != nil {
+		return fmt.Errorf("invalid CIDR %q: %w", v, err)
+	}
+	return nil
 }

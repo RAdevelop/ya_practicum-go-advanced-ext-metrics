@@ -8,3 +8,5 @@ const EncryptedHeader = "X-Encrypted"
 
 // EncryptedValue — значение EncryptedHeader при использовании crypto.Encrypt.
 const EncryptedValue = "rsa-aes-gcm"
+
+const RealIPHeader = "X-Real-IP"

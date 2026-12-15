@@ -29,6 +29,7 @@ func TestJsonConf(t *testing.T) {
 		auditURL        string
 		cryptoKey       string
 		dsn             string
+		trustedSubnet   string
 	}
 
 	tests := []struct {
@@ -53,6 +54,7 @@ func TestJsonConf(t *testing.T) {
 				auditURL:        "audit_url",
 				cryptoKey:       "/path/to/key.pem",
 				dsn:             "dsn",
+				trustedSubnet:   "192.168.1.0/24",
 			},
 		},
 		{
@@ -71,6 +73,7 @@ func TestJsonConf(t *testing.T) {
 					cfgProvider.EXPECT().AuditURL().Return("auditURL")
 					cfgProvider.EXPECT().CryptoKey().Return("cryptoKey")
 					cfgProvider.EXPECT().DSN().Return("dsn")
+					cfgProvider.EXPECT().TrustedSubnet().Return("192.168.1.0/24")
 
 					return cfgProvider
 				},
@@ -86,6 +89,7 @@ func TestJsonConf(t *testing.T) {
 				auditURL:        "auditURL",
 				cryptoKey:       "cryptoKey",
 				dsn:             "dsn",
+				trustedSubnet:   "192.168.1.0/24",
 			},
 		},
 		{
@@ -145,6 +149,7 @@ func TestJsonConf(t *testing.T) {
 				assert.Equalf(t, tt.want.auditURL, c.AuditURL(), "expected AuditURL %v, got %v", tt.want.auditURL, c.AuditURL())
 				assert.Equalf(t, tt.want.cryptoKey, c.CryptoKey(), "expected CryptoKey %v, got %v", tt.want.cryptoKey, c.CryptoKey())
 				assert.Equalf(t, tt.want.dsn, c.DSN(), "expected DSN %v, got %v", tt.want.dsn, c.DSN())
+				assert.Equalf(t, tt.want.trustedSubnet, c.TrustedSubnet(), "expected TrustedSubnet %v, got %v", tt.want.trustedSubnet, c.TrustedSubnet())
 			}
 		})
 	}
