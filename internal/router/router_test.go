@@ -62,6 +62,10 @@ func setupMockConfigProviderServer(t *testing.T) *server.MockConfigProvider {
 	cfg.EXPECT().StoreInterval().Maybe().Return(nil)
 	cfg.EXPECT().Restore().Maybe().Return(nil)
 	cfg.EXPECT().SignKey().Maybe().Return("")
+	cfg.EXPECT().CryptoKey().Maybe().Return("")
+	cfg.EXPECT().AuditFile().Maybe().Return("")
+	cfg.EXPECT().AuditURL().Maybe().Return("")
+	cfg.EXPECT().TrustedSubnet().Maybe().Return("")
 
 	return cfg
 }

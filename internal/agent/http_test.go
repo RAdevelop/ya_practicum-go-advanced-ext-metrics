@@ -71,6 +71,7 @@ func TestHttpAgent_Update(t *testing.T) {
 		serverSecretKey *string
 		serverCryptoKey *string
 		agentCryptoKey  *string
+		trustedSubnet   *string
 	}
 	type want struct {
 		statusCode int
@@ -175,6 +176,34 @@ func TestHttpAgent_Update(t *testing.T) {
 				statusCode: http.StatusOK,
 			},
 		},
+		{
+			name: "TrustedSubnet StatusOK",
+			given: given{
+				metrics: models.Metrics{
+					MType: "counter",
+					ID:    "test",
+					Delta: new(int64(42)),
+				},
+				trustedSubnet: new("192.168.1.0/24"),
+			},
+			want: want{
+				statusCode: http.StatusOK,
+			},
+		},
+		{
+			name: "TrustedSubnet StatusForbidden",
+			given: given{
+				metrics: models.Metrics{
+					MType: "counter",
+					ID:    "test",
+					Delta: new(int64(42)),
+				},
+				trustedSubnet: new("172.16.0.0/12"),
+			},
+			want: want{
+				statusCode: http.StatusForbidden,
+			},
+		},
 	}
 
 	for _, tt := range tests {
@@ -193,6 +222,12 @@ func TestHttpAgent_Update(t *testing.T) {
 				mockConfigProviderServer.EXPECT().CryptoKey().Return(*tt.given.serverCryptoKey)
 			} else {
 				mockConfigProviderServer.EXPECT().CryptoKey().Maybe().Return("")
+			}
+
+			if tt.given.trustedSubnet != nil {
+				mockConfigProviderServer.EXPECT().TrustedSubnet().Return(*tt.given.trustedSubnet)
+			} else {
+				mockConfigProviderServer.EXPECT().TrustedSubnet().Maybe().Return("")
 			}
 
 			privateKey, err := loadPrivateKey(t, mockConfigProviderServer)
