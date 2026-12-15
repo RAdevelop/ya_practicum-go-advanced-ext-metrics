@@ -217,6 +217,11 @@ func (c *JSONConf) validate() error {
 	if _, err := intervalDuration(c.cfg.MetricStoreInterval); err != nil {
 		return fmt.Errorf("store_interval: %w", err)
 	}
+	if c.cfg.TrustedSubnet != nil {
+		if err := validateCIDR(*c.cfg.TrustedSubnet); err != nil {
+			return fmt.Errorf("trusted_subnet: %w", err)
+		}
+	}
 	return nil
 }
 

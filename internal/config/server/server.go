@@ -2,6 +2,8 @@
 package server
 
 import (
+	"fmt"
+	"net"
 	"strings"
 	"time"
 )
@@ -161,4 +163,17 @@ func (c *Config) TrustedSubnetSet(v string) {
 	if v != "" {
 		c.trustedSubnet = v
 	}
+}
+
+// validateCIDR проверяет, что значение либо не задано (пустое),
+// либо является валидным CIDR-представлением.
+func validateCIDR(s string) error {
+	v := strings.TrimSpace(s)
+	if v == "" {
+		return nil
+	}
+	if _, _, err := net.ParseCIDR(v); err != nil {
+		return fmt.Errorf("invalid CIDR %q: %w", v, err)
+	}
+	return nil
 }

@@ -120,6 +120,18 @@ func TestEnv(t *testing.T) {
 			},
 		},
 		{
+			name: "server conf error on TRUSTED_SUBNET",
+			env: &env.Options{
+				Environment: map[string]string{
+					"TRUSTED_SUBNET": "wrong value",
+				},
+			},
+			configProvider: configProviderDef,
+			want: want{
+				hasErr: true,
+			},
+		},
+		{
 			name: "server conf with configProvider",
 			env: &env.Options{
 				Environment: map[string]string{

@@ -1,6 +1,7 @@
 package server
 
 import (
+	"fmt"
 	"strings"
 	"time"
 
@@ -42,6 +43,11 @@ func NewEnvWithOptions(opts *env.Options, cfgProvider ConfigProvider) (*Env, err
 
 	if err != nil {
 		return nil, err
+	}
+
+	err = validateCIDR(cfg.TrustedSubnet)
+	if err != nil {
+		return nil, fmt.Errorf("trusted_subnet: %w", err)
 	}
 
 	return &Env{
