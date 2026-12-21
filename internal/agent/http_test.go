@@ -72,6 +72,7 @@ func TestHttpAgent_Update(t *testing.T) {
 		serverCryptoKey *string
 		agentCryptoKey  *string
 		trustedSubnet   *string
+		ip              *string
 	}
 	type want struct {
 		statusCode int
@@ -184,7 +185,8 @@ func TestHttpAgent_Update(t *testing.T) {
 					ID:    "test",
 					Delta: new(int64(42)),
 				},
-				trustedSubnet: new("192.168.1.0/24"),
+				trustedSubnet: new("127.0.0.0/8"),
+				ip:            new("127.0.0.1"),
 			},
 			want: want{
 				statusCode: http.StatusOK,
@@ -199,6 +201,7 @@ func TestHttpAgent_Update(t *testing.T) {
 					Delta: new(int64(42)),
 				},
 				trustedSubnet: new("172.16.0.0/12"),
+				ip:            new("127.0.0.1"),
 			},
 			want: want{
 				statusCode: http.StatusForbidden,
@@ -268,6 +271,9 @@ func TestHttpAgent_Update(t *testing.T) {
 			client := resty.New()
 			client.SetBaseURL(mockServer.URL)
 			httpAgent := New(client, mockConfigProviderAgent, pubKey)
+			if tt.given.ip != nil {
+				httpAgent.hostIP = *tt.given.ip
+			}
 
 			resp, err := httpAgent.Update(t.Context(), tt.given.metrics)
 			assert.NoError(t, err)
