@@ -30,6 +30,7 @@ func TestJsonConf(t *testing.T) {
 		cryptoKey       string
 		dsn             string
 		trustedSubnet   string
+		GRPCAddress     string
 	}
 
 	tests := []struct {
@@ -55,6 +56,7 @@ func TestJsonConf(t *testing.T) {
 				cryptoKey:       "/path/to/key.pem",
 				dsn:             "dsn",
 				trustedSubnet:   "192.168.1.0/24",
+				GRPCAddress:     ":3200",
 			},
 		},
 		{
@@ -74,6 +76,7 @@ func TestJsonConf(t *testing.T) {
 					cfgProvider.EXPECT().CryptoKey().Return("cryptoKey")
 					cfgProvider.EXPECT().DSN().Return("dsn")
 					cfgProvider.EXPECT().TrustedSubnet().Return("192.168.1.0/24")
+					cfgProvider.EXPECT().GRPCAddress().Return(":3200")
 
 					return cfgProvider
 				},
@@ -90,6 +93,7 @@ func TestJsonConf(t *testing.T) {
 				cryptoKey:       "cryptoKey",
 				dsn:             "dsn",
 				trustedSubnet:   "192.168.1.0/24",
+				GRPCAddress:     ":3200",
 			},
 		},
 		{
@@ -150,6 +154,7 @@ func TestJsonConf(t *testing.T) {
 				assert.Equalf(t, tt.want.cryptoKey, c.CryptoKey(), "expected CryptoKey %v, got %v", tt.want.cryptoKey, c.CryptoKey())
 				assert.Equalf(t, tt.want.dsn, c.DSN(), "expected DSN %v, got %v", tt.want.dsn, c.DSN())
 				assert.Equalf(t, tt.want.trustedSubnet, c.TrustedSubnet(), "expected TrustedSubnet %v, got %v", tt.want.trustedSubnet, c.TrustedSubnet())
+				assert.Equalf(t, tt.want.GRPCAddress, c.GRPCAddress(), "expected GRPCAddress %v, got %v", tt.want.GRPCAddress, c.GRPCAddress())
 			}
 		})
 	}

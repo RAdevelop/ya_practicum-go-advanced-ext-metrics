@@ -28,6 +28,7 @@ type jsonCfg struct {
 	CryptoKey             *string `json:"crypto_key"`
 	DSN                   *string `json:"database_dsn"`
 	TrustedSubnet         *string `json:"trusted_subnet"`
+	GRPCAddress           *string `json:"grpc_address"`
 }
 
 // NewJSON создаёт слой JSON-конфигурации.
@@ -175,6 +176,18 @@ func (c *JSONConf) TrustedSubnet() string {
 	}
 	if c.cfgProvider != nil {
 		return c.cfgProvider.TrustedSubnet()
+	}
+	return ""
+}
+
+func (c *JSONConf) GRPCAddress() string {
+	if c.cfg.GRPCAddress != nil {
+		if v := strings.TrimSpace(*c.cfg.GRPCAddress); v != "" {
+			return v
+		}
+	}
+	if c.cfgProvider != nil {
+		return c.cfgProvider.GRPCAddress()
 	}
 	return ""
 }

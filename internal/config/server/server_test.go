@@ -20,6 +20,7 @@ func TestConfig(t *testing.T) {
 		cryptoKey             string
 		dsn                   string
 		trustedSubnet         string
+		GRPCAddress           string
 	}
 
 	type want struct {
@@ -33,6 +34,7 @@ func TestConfig(t *testing.T) {
 		cryptoKey             string
 		dsn                   string
 		trustedSubnet         string
+		GRPCAddress           string
 	}
 
 	tests := []struct {
@@ -256,6 +258,35 @@ func TestConfig(t *testing.T) {
 				trustedSubnet:         "192.168.1.0/24",
 			},
 		},
+		{
+			name: "GRPCAddress",
+			given: given{
+				address:               "localhost:9090",
+				metricStoreInterval:   new(time.Duration(10) * time.Second),
+				metricFileStoragePath: "path",
+				metricRestoreMock:     new(false),
+				signKey:               "signKey",
+				auditFile:             "",
+				auditURL:              "auditURL",
+				cryptoKey:             "",
+				dsn:                   "dsn",
+				trustedSubnet:         "192.168.1.0/24",
+				GRPCAddress:           ":3200",
+			},
+			want: want{
+				address:               "localhost:9090",
+				metricStoreInterval:   new(time.Duration(10) * time.Second),
+				metricFileStoragePath: "path",
+				metricRestoreMock:     new(false),
+				signKey:               "signKey",
+				auditFile:             "",
+				auditURL:              "auditURL",
+				cryptoKey:             "",
+				dsn:                   "dsn",
+				trustedSubnet:         "192.168.1.0/24",
+				GRPCAddress:           ":3200",
+			},
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -271,6 +302,7 @@ func TestConfig(t *testing.T) {
 			mockConfigProvider.EXPECT().CryptoKey().Return(tt.given.cryptoKey)
 			mockConfigProvider.EXPECT().DSN().Return(tt.given.dsn)
 			mockConfigProvider.EXPECT().TrustedSubnet().Return(tt.given.trustedSubnet)
+			mockConfigProvider.EXPECT().GRPCAddress().Return(tt.given.GRPCAddress)
 
 			cfg := New(mockConfigProvider)
 
@@ -284,6 +316,7 @@ func TestConfig(t *testing.T) {
 			assert.Equal(t, tt.want.cryptoKey, cfg.CryptoKey())
 			assert.Equal(t, tt.want.dsn, cfg.DSN())
 			assert.Equal(t, tt.want.trustedSubnet, cfg.TrustedSubnet())
+			assert.Equal(t, tt.want.GRPCAddress, cfg.GRPCAddress())
 
 			mockConfigProvider.AssertExpectations(t)
 		})

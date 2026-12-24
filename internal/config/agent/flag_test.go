@@ -15,6 +15,7 @@ func TestFlagConf(t *testing.T) {
 		key            string
 		rateLimit      uint
 		cryptoKey      string
+		grpcAddress    string
 	}
 
 	// flagsDef — дефолтные значения флагов, как в main:
@@ -28,6 +29,7 @@ func TestFlagConf(t *testing.T) {
 			RateLimit:      new(uint(10)),
 			CryptoKey:      new(""),
 			Config:         new(""),
+			GRPCAddress:    new(""),
 		}
 	}
 
@@ -45,7 +47,7 @@ func TestFlagConf(t *testing.T) {
 			flags: flagsDef(),
 			explicit: map[string]bool{
 				"a": true, "r": true, "p": true,
-				"k": true, "l": true, "crypto-key": true,
+				"k": true, "l": true, "crypto-key": true, "g": true,
 			},
 			configProvider: configProviderNil,
 			want: want{
@@ -55,6 +57,7 @@ func TestFlagConf(t *testing.T) {
 				key:            "",
 				rateLimit:      10,
 				cryptoKey:      "",
+				grpcAddress:    "",
 			},
 		},
 		{
@@ -69,6 +72,7 @@ func TestFlagConf(t *testing.T) {
 				key:            "",
 				rateLimit:      0,
 				cryptoKey:      "",
+				grpcAddress:    "",
 			},
 		},
 		{
@@ -85,6 +89,7 @@ func TestFlagConf(t *testing.T) {
 				key:            "",
 				rateLimit:      0,
 				cryptoKey:      "",
+				grpcAddress:    "",
 			},
 		},
 		{
@@ -103,6 +108,7 @@ func TestFlagConf(t *testing.T) {
 				key:            "",
 				rateLimit:      0,
 				cryptoKey:      "",
+				grpcAddress:    "",
 			},
 		},
 		{
@@ -121,6 +127,7 @@ func TestFlagConf(t *testing.T) {
 				key:            "",
 				rateLimit:      1,
 				cryptoKey:      "",
+				grpcAddress:    "",
 			},
 		},
 		{
@@ -135,6 +142,7 @@ func TestFlagConf(t *testing.T) {
 				cfg.EXPECT().SignKey().Return("sign_key")
 				cfg.EXPECT().RateLimit().Return(uint(20))
 				cfg.EXPECT().CryptoKey().Return("crypto_key")
+				cfg.EXPECT().GRPCAddress().Return(":3200")
 				return cfg
 			},
 			want: want{
@@ -144,6 +152,7 @@ func TestFlagConf(t *testing.T) {
 				key:            "sign_key",
 				rateLimit:      20,
 				cryptoKey:      "crypto_key",
+				grpcAddress:    ":3200",
 			},
 		},
 		{
@@ -158,6 +167,7 @@ func TestFlagConf(t *testing.T) {
 				cfg.EXPECT().SignKey().Return("sign_key")
 				cfg.EXPECT().RateLimit().Return(uint(20))
 				cfg.EXPECT().CryptoKey().Return("crypto_key")
+				cfg.EXPECT().GRPCAddress().Return(":3200")
 				return cfg
 			},
 			want: want{
@@ -167,6 +177,7 @@ func TestFlagConf(t *testing.T) {
 				key:            "sign_key",
 				rateLimit:      20,
 				cryptoKey:      "crypto_key",
+				grpcAddress:    ":3200",
 			},
 		},
 		{
@@ -181,6 +192,7 @@ func TestFlagConf(t *testing.T) {
 				cfg.EXPECT().SignKey().Return("")
 				cfg.EXPECT().RateLimit().Return(uint(0))
 				cfg.EXPECT().CryptoKey().Return("")
+				cfg.EXPECT().GRPCAddress().Return("")
 				return cfg
 			},
 			want: want{
@@ -198,6 +210,7 @@ func TestFlagConf(t *testing.T) {
 			assert.Equalf(t, tt.want.key, fc.SignKey(), "want SignKey %v, got %v", tt.want.key, fc.SignKey())
 			assert.Equalf(t, tt.want.rateLimit, fc.RateLimit(), "want RateLimit %d, got %d", tt.want.rateLimit, fc.RateLimit())
 			assert.Equalf(t, tt.want.cryptoKey, fc.CryptoKey(), "want CryptoKey %v, got %v", tt.want.cryptoKey, fc.CryptoKey())
+			assert.Equalf(t, tt.want.grpcAddress, fc.GRPCAddress(), "want grpcAddress %v, got %v", tt.want.grpcAddress, fc.GRPCAddress())
 		})
 	}
 }

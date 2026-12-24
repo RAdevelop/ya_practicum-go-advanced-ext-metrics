@@ -24,6 +24,7 @@ type envCfg struct {
 	CryptoKey             string `env:"CRYPTO_KEY"`
 	DSN                   string `env:"DATABASE_DSN"`
 	TrustedSubnet         string `env:"TRUSTED_SUBNET"`
+	GRPCAddress           string `env:"GRPC_ADDRESS"`
 }
 
 func NewEnv(cfgProvider ConfigProvider) (*Env, error) {
@@ -157,6 +158,16 @@ func (env *Env) TrustedSubnet() string {
 	}
 	if env.cfgProvider != nil {
 		return env.cfgProvider.TrustedSubnet()
+	}
+	return ""
+}
+
+func (env *Env) GRPCAddress() string {
+	if v := strings.TrimSpace(env.cfg.GRPCAddress); v != "" {
+		return v
+	}
+	if env.cfgProvider != nil {
+		return env.cfgProvider.GRPCAddress()
 	}
 	return ""
 }

@@ -17,6 +17,7 @@ type Flags struct {
 	CryptoKey       *string
 	Config          *string
 	TrustedSubnet   *string
+	GRPCAddress     *string
 }
 
 // FlagConf — слой конфигурации из явно заданных флагов.
@@ -156,6 +157,18 @@ func (c *FlagConf) TrustedSubnet() string {
 	}
 	if c.cfgProvider != nil {
 		return c.cfgProvider.TrustedSubnet()
+	}
+	return ""
+}
+
+func (c *FlagConf) GRPCAddress() string {
+	if c.isSet("g") && c.cfg.GRPCAddress != nil {
+		if v := strings.TrimSpace(*c.cfg.GRPCAddress); v != "" {
+			return v
+		}
+	}
+	if c.cfgProvider != nil {
+		return c.cfgProvider.GRPCAddress()
 	}
 	return ""
 }

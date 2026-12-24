@@ -21,6 +21,7 @@ func TestEnv(t *testing.T) {
 		cryptoKey       string
 		dsn             string
 		trustedSubnet   string
+		GRPCAddress     string
 		hasErr          bool
 	}
 
@@ -47,6 +48,7 @@ func TestEnv(t *testing.T) {
 					"CRYPTO_KEY":        "cryptoKey",
 					"DATABASE_DSN":      "dsn",
 					"TRUSTED_SUBNET":    "192.168.1.0/24",
+					"GRPC_ADDRESS":      ":3200",
 				},
 			},
 			configProvider: configProviderDef,
@@ -61,6 +63,7 @@ func TestEnv(t *testing.T) {
 				cryptoKey:       "cryptoKey",
 				dsn:             "dsn",
 				trustedSubnet:   "192.168.1.0/24",
+				GRPCAddress:     ":3200",
 				hasErr:          false,
 			},
 		},
@@ -78,6 +81,7 @@ func TestEnv(t *testing.T) {
 					"CRYPTO_KEY":        "",
 					"DATABASE_DSN":      "",
 					"TRUSTED_SUBNET":    "",
+					"GRPC_ADDRESS":      "",
 				},
 			},
 			configProvider: configProviderDef,
@@ -92,6 +96,7 @@ func TestEnv(t *testing.T) {
 				cryptoKey:       "",
 				dsn:             "",
 				trustedSubnet:   "",
+				GRPCAddress:     "",
 				hasErr:          false,
 			},
 		},
@@ -145,6 +150,7 @@ func TestEnv(t *testing.T) {
 					"CRYPTO_KEY":        "",
 					"DATABASE_DSN":      "",
 					"TRUSTED_SUBNET":    "",
+					"GRPC_ADDRESS":      "",
 				},
 			},
 			configProvider: func(t *testing.T) ConfigProvider {
@@ -160,6 +166,7 @@ func TestEnv(t *testing.T) {
 				cfgProvider.EXPECT().CryptoKey().Return("cryptoKey")
 				cfgProvider.EXPECT().DSN().Return("dsn")
 				cfgProvider.EXPECT().TrustedSubnet().Return("192.168.1.0/24")
+				cfgProvider.EXPECT().GRPCAddress().Return(":3200")
 
 				return cfgProvider
 			},
@@ -174,6 +181,7 @@ func TestEnv(t *testing.T) {
 				cryptoKey:       "cryptoKey",
 				dsn:             "dsn",
 				trustedSubnet:   "192.168.1.0/24",
+				GRPCAddress:     ":3200",
 				hasErr:          false,
 			},
 		},
@@ -195,6 +203,7 @@ func TestEnv(t *testing.T) {
 				assert.Equalf(t, tt.want.cryptoKey, envConf.CryptoKey(), "want cryptoKey %v, got %v", tt.want.cryptoKey, envConf.CryptoKey())
 				assert.Equalf(t, tt.want.dsn, envConf.DSN(), "want dsn %v, got %v", tt.want.dsn, envConf.DSN())
 				assert.Equalf(t, tt.want.trustedSubnet, envConf.TrustedSubnet(), "want trustedSubnet %v, got %v", tt.want.trustedSubnet, envConf.TrustedSubnet())
+				assert.Equalf(t, tt.want.GRPCAddress, envConf.GRPCAddress(), "want GRPCAddress %v, got %v", tt.want.GRPCAddress, envConf.GRPCAddress())
 			}
 		})
 	}

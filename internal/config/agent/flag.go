@@ -12,6 +12,7 @@ type Flags struct {
 	RateLimit      *uint
 	CryptoKey      *string
 	Config         *string
+	GRPCAddress    *string
 }
 
 // FlagConf — слой конфигурации из явно заданных флагов.
@@ -101,6 +102,18 @@ func (c *FlagConf) CryptoKey() string {
 	}
 	if c.cfgProvider != nil {
 		return c.cfgProvider.CryptoKey()
+	}
+	return ""
+}
+
+func (c *FlagConf) GRPCAddress() string {
+	if c.isSet("g") && c.cfg.GRPCAddress != nil {
+		if v := strings.TrimSpace(*c.cfg.GRPCAddress); v != "" {
+			return v
+		}
+	}
+	if c.cfgProvider != nil {
+		return c.cfgProvider.GRPCAddress()
 	}
 	return ""
 }

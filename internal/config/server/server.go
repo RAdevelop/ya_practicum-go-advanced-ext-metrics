@@ -22,6 +22,7 @@ type ConfigProvider interface {
 	CryptoKey() string
 	DSN() string
 	TrustedSubnet() string
+	GRPCAddress() string
 }
 
 // Config - настройки для сервера
@@ -36,6 +37,7 @@ type Config struct {
 	cryptoKey             string
 	dsn                   string
 	trustedSubnet         string
+	grpcAddr              string
 }
 
 func New(cfg ConfigProvider) *Config {
@@ -57,6 +59,7 @@ func New(cfg ConfigProvider) *Config {
 	conf.CryptoKeySet(cfg.CryptoKey())
 	conf.DSNSet(cfg.DSN())
 	conf.TrustedSubnetSet(cfg.TrustedSubnet())
+	conf.GRPCAddressSet(cfg.GRPCAddress())
 
 	return conf
 }
@@ -162,6 +165,17 @@ func (c *Config) TrustedSubnetSet(v string) {
 	v = strings.TrimSpace(v)
 	if v != "" {
 		c.trustedSubnet = v
+	}
+}
+
+func (c *Config) GRPCAddress() string {
+	return c.grpcAddr
+}
+
+func (c *Config) GRPCAddressSet(v string) {
+	v = strings.TrimSpace(v)
+	if v != "" {
+		c.grpcAddr = v
 	}
 }
 

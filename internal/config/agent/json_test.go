@@ -20,6 +20,7 @@ func TestJsonConf(t *testing.T) {
 		Key            string
 		RateLimit      uint
 		CryptoKey      string
+		GRPCAddress    string
 	}
 
 	tests := []struct {
@@ -43,6 +44,7 @@ func TestJsonConf(t *testing.T) {
 				Key:            "sign_key",
 				RateLimit:      10,
 				CryptoKey:      "/path/to/key.pem",
+				GRPCAddress:    ":3200",
 			},
 		},
 		{
@@ -58,6 +60,7 @@ func TestJsonConf(t *testing.T) {
 					cfgProvider.EXPECT().SignKey().Return("some key")
 					cfgProvider.EXPECT().RateLimit().Return(20)
 					cfgProvider.EXPECT().CryptoKey().Return("/path/to/public.pem")
+					cfgProvider.EXPECT().GRPCAddress().Return(":3200")
 
 					return cfgProvider
 				},
@@ -70,6 +73,7 @@ func TestJsonConf(t *testing.T) {
 				Key:            "some key",
 				RateLimit:      20,
 				CryptoKey:      "/path/to/public.pem",
+				GRPCAddress:    ":3200",
 			},
 		},
 		{
@@ -134,6 +138,7 @@ func TestJsonConf(t *testing.T) {
 				assert.Equalf(t, tt.want.Key, c.SignKey(), "expected Key %v, got %v", tt.want.Key, c.SignKey())
 				assert.Equalf(t, tt.want.RateLimit, c.RateLimit(), "expected RateLimit %d, got %d", tt.want.RateLimit, c.RateLimit())
 				assert.Equalf(t, tt.want.CryptoKey, c.CryptoKey(), "expected CryptoKey %v, got %v", tt.want.CryptoKey, c.CryptoKey())
+				assert.Equalf(t, tt.want.GRPCAddress, c.GRPCAddress(), "expected GRPCAddress %v, got %v", tt.want.GRPCAddress, c.GRPCAddress())
 			}
 		})
 	}

@@ -16,6 +16,7 @@ func TestEnv(t *testing.T) {
 		key            string
 		rateLimit      uint
 		cryptoKey      string
+		grpcAddress    string
 		hasErr         bool
 	}
 
@@ -33,6 +34,7 @@ func TestEnv(t *testing.T) {
 					"REPORT_INTERVAL": "10",
 					"POLL_INTERVAL":   "2",
 					"KEY":             "key",
+					"GRPC_ADDRESS":    ":3200",
 				},
 			},
 			cfgProvider: func(t *testing.T) ConfigProvider {
@@ -43,6 +45,7 @@ func TestEnv(t *testing.T) {
 				intervalReport: 10,
 				intervalPoll:   2,
 				key:            "key",
+				grpcAddress:    ":3200",
 				hasErr:         false,
 			},
 		},
@@ -54,6 +57,7 @@ func TestEnv(t *testing.T) {
 					"REPORT_INTERVAL": "-10",
 					"POLL_INTERVAL":   "2",
 					"KEY":             "key",
+					"GRPC_ADDRESS":    ":3200",
 				},
 			},
 			cfgProvider: func(t *testing.T) ConfigProvider {
@@ -71,6 +75,7 @@ func TestEnv(t *testing.T) {
 					"REPORT_INTERVAL": "10",
 					"POLL_INTERVAL":   "-2",
 					"KEY":             "key",
+					"GRPC_ADDRESS":    ":3200",
 				},
 			},
 			cfgProvider: func(t *testing.T) ConfigProvider {
@@ -89,6 +94,7 @@ func TestEnv(t *testing.T) {
 					"POLL_INTERVAL":   "2",
 					"KEY":             "key",
 					"RATE_LIMIT":      "-2",
+					"GRPC_ADDRESS":    ":3200",
 				},
 			},
 			cfgProvider: func(t *testing.T) ConfigProvider {
@@ -108,6 +114,7 @@ func TestEnv(t *testing.T) {
 					"KEY":             "",
 					"RATE_LIMIT":      "",
 					"CRYPTO_KEY":      "",
+					"GRPC_ADDRESS":    "",
 				},
 			},
 			cfgProvider: func(t *testing.T) ConfigProvider {
@@ -121,6 +128,7 @@ func TestEnv(t *testing.T) {
 				hasErr:         false,
 				rateLimit:      0,
 				cryptoKey:      "",
+				grpcAddress:    "",
 			},
 		},
 		{
@@ -133,6 +141,7 @@ func TestEnv(t *testing.T) {
 					"KEY":             "",
 					"RATE_LIMIT":      "",
 					"CRYPTO_KEY":      "",
+					"GRPC_ADDRESS":    "",
 				},
 			},
 			cfgProvider: func(t *testing.T) ConfigProvider {
@@ -145,6 +154,7 @@ func TestEnv(t *testing.T) {
 				configProvider.EXPECT().SignKey().Return("SignKey")
 				configProvider.EXPECT().RateLimit().Return(12)
 				configProvider.EXPECT().CryptoKey().Return("CryptoKey")
+				configProvider.EXPECT().GRPCAddress().Return(":3200")
 
 				return configProvider
 			},
@@ -156,6 +166,7 @@ func TestEnv(t *testing.T) {
 				hasErr:         false,
 				rateLimit:      12,
 				cryptoKey:      "CryptoKey",
+				grpcAddress:    ":3200",
 			},
 		},
 	}
@@ -173,6 +184,7 @@ func TestEnv(t *testing.T) {
 				assert.Equal(t, tt.want.key, cfgEnv.SignKey())
 				assert.Equal(t, tt.want.rateLimit, cfgEnv.RateLimit())
 				assert.Equal(t, tt.want.cryptoKey, cfgEnv.CryptoKey())
+				assert.Equal(t, tt.want.grpcAddress, cfgEnv.GRPCAddress())
 			}
 		})
 	}

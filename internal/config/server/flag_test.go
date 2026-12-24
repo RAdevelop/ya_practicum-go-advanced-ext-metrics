@@ -20,6 +20,7 @@ func TestFlagConf(t *testing.T) {
 		cryptoKey       string
 		dsn             string
 		trustedSubnet   string
+		GRPCAddress     string
 	}
 
 	// flagsDef — дефолтные значения флагов, как в main:
@@ -37,6 +38,7 @@ func TestFlagConf(t *testing.T) {
 			CryptoKey:       new(""),
 			Config:          new(""),
 			TrustedSubnet:   new(""),
+			GRPCAddress:     new(""),
 		}
 	}
 
@@ -55,7 +57,7 @@ func TestFlagConf(t *testing.T) {
 			explicit: map[string]bool{
 				"a": true, "i": true, "f": true, "r": true,
 				"d": true, "k": true, "audit-file": true,
-				"audit-url": true, "crypto-key": true,
+				"audit-url": true, "crypto-key": true, "t": true, "g": true,
 			},
 			configProvider: configProviderNil,
 			want: want{
@@ -69,6 +71,7 @@ func TestFlagConf(t *testing.T) {
 				cryptoKey:       "",
 				dsn:             "",
 				trustedSubnet:   "",
+				GRPCAddress:     "",
 			},
 		},
 		{
@@ -87,6 +90,7 @@ func TestFlagConf(t *testing.T) {
 				cryptoKey:       "",
 				dsn:             "",
 				trustedSubnet:   "",
+				GRPCAddress:     "",
 			},
 		},
 		{
@@ -107,6 +111,7 @@ func TestFlagConf(t *testing.T) {
 				cryptoKey:       "",
 				dsn:             "",
 				trustedSubnet:   "",
+				GRPCAddress:     "",
 			},
 		},
 		{
@@ -129,6 +134,7 @@ func TestFlagConf(t *testing.T) {
 				cryptoKey:       "",
 				dsn:             "",
 				trustedSubnet:   "",
+				GRPCAddress:     "",
 			},
 		},
 		{
@@ -151,6 +157,7 @@ func TestFlagConf(t *testing.T) {
 				cryptoKey:       "",
 				dsn:             "",
 				trustedSubnet:   "",
+				GRPCAddress:     "",
 			},
 		},
 		{
@@ -169,6 +176,7 @@ func TestFlagConf(t *testing.T) {
 				cfg.EXPECT().CryptoKey().Return("cryptoKey")
 				cfg.EXPECT().DSN().Return("dsn")
 				cfg.EXPECT().TrustedSubnet().Return("192.168.1.0/24")
+				cfg.EXPECT().GRPCAddress().Return(":3200")
 				return cfg
 			},
 			want: want{
@@ -182,6 +190,7 @@ func TestFlagConf(t *testing.T) {
 				cryptoKey:       "cryptoKey",
 				dsn:             "dsn",
 				trustedSubnet:   "192.168.1.0/24",
+				GRPCAddress:     ":3200",
 			},
 		},
 		{
@@ -200,6 +209,7 @@ func TestFlagConf(t *testing.T) {
 				cfg.EXPECT().CryptoKey().Return("cryptoKey")
 				cfg.EXPECT().DSN().Return("dsn")
 				cfg.EXPECT().TrustedSubnet().Return("192.168.1.0/24")
+				cfg.EXPECT().GRPCAddress().Return(":3200")
 				return cfg
 			},
 			want: want{
@@ -213,6 +223,7 @@ func TestFlagConf(t *testing.T) {
 				cryptoKey:       "cryptoKey",
 				dsn:             "dsn",
 				trustedSubnet:   "192.168.1.0/24",
+				GRPCAddress:     ":3200",
 			},
 		},
 		{
@@ -231,6 +242,7 @@ func TestFlagConf(t *testing.T) {
 				cfg.EXPECT().CryptoKey().Return("")
 				cfg.EXPECT().DSN().Return("")
 				cfg.EXPECT().TrustedSubnet().Return("")
+				cfg.EXPECT().GRPCAddress().Return("")
 				return cfg
 			},
 			want: want{
@@ -250,6 +262,7 @@ func TestFlagConf(t *testing.T) {
 			assert.Equalf(t, tt.want.cryptoKey, fc.CryptoKey(), "want cryptoKey %v, got %v", tt.want.cryptoKey, fc.CryptoKey())
 			assert.Equalf(t, tt.want.dsn, fc.DSN(), "want dsn %v, got %v", tt.want.dsn, fc.DSN())
 			assert.Equalf(t, tt.want.trustedSubnet, fc.TrustedSubnet(), "want trustedSubnet %v, got %v", tt.want.trustedSubnet, fc.TrustedSubnet())
+			assert.Equalf(t, tt.want.GRPCAddress, fc.GRPCAddress(), "want GRPCAddress %v, got %v", tt.want.GRPCAddress, fc.GRPCAddress())
 
 			// *time.Duration: сравниваем разыменованные значения, а не адреса.
 			if tt.want.storeInterval != nil {

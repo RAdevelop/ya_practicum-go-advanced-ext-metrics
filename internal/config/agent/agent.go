@@ -11,6 +11,7 @@ type ConfigProvider interface {
 	SignKey() string
 	RateLimit() uint
 	CryptoKey() string // Путь к публичному ключу
+	GRPCAddress() string
 }
 
 type Config struct {
@@ -20,6 +21,7 @@ type Config struct {
 	signKey        string
 	rateLimit      uint
 	cryptoKey      string
+	grpcAddr       string
 }
 
 func New(cfgProvider ConfigProvider) *Config {
@@ -32,6 +34,7 @@ func New(cfgProvider ConfigProvider) *Config {
 	cfg.SignKeySet(cfgProvider.SignKey())
 	cfg.RateLimitSet(cfgProvider.RateLimit())
 	cfg.CryptoKeySet(cfgProvider.CryptoKey())
+	cfg.GRPCAddressSet(cfgProvider.GRPCAddress())
 
 	return cfg
 }
@@ -83,5 +86,14 @@ func (c *Config) CryptoKeySet(v string) {
 	v = strings.TrimSpace(v)
 	if v != "" {
 		c.cryptoKey = v
+	}
+}
+
+func (c *Config) GRPCAddress() string { return c.grpcAddr }
+
+func (c *Config) GRPCAddressSet(v string) {
+	v = strings.TrimSpace(v)
+	if v != "" {
+		c.grpcAddr = v
 	}
 }

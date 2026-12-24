@@ -13,6 +13,7 @@ const (
 	CryptoKey       string = ""
 	DSN             string = ""
 	TrustedSubnet   string = ""
+	GRPCAddress     string = ""
 )
 
 type Default struct{}
@@ -59,4 +60,8 @@ func (c *Default) DSN() string {
 
 func (c *Default) TrustedSubnet() string {
 	return TrustedSubnet
+}
+
+func (c *Default) GRPCAddress() string {
+	return GRPCAddress
 }

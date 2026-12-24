@@ -8,5 +8,6 @@
   "audit_url": "audit_url",
   "database_dsn": "dsn",
   "crypto_key": "/path/to/key.pem",
-  "trusted_subnet": "192.168.1.0/24"
+  "trusted_subnet": "192.168.1.0/24",
+  "grpc_address": ":3200"
 }
