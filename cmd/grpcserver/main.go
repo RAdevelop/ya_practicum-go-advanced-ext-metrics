@@ -91,13 +91,19 @@ func main() {
 		var db *database.DB
 		db, err = database.NewDB(ctx, dbConfig, logApp)
 		if err != nil {
-			useMemoryStorage = true
-			logApp.Error("db", "error", err)
-		} else {
-			defer db.Close()
-			useMemoryStorage = false
+			logApp.Fatal("db", "error", err)
 		}
 
+		// Явная проверка доступности БД: пул сам по себе соединение не открывает,
+		// ошибки подключения всплывут только при первом Acquire.
+		pingCtx, cancel := context.WithTimeout(ctx, 3*time.Second)
+		defer cancel()
+		if err = db.Ping(pingCtx); err != nil {
+			db.Close() // до Fatal: defer при os.Exit не сработает
+			logApp.Fatal("db ping", "error", err)
+		}
+
+		defer db.Close()
 		metricStorage = repository.NewDatabase(db)
 	}
 

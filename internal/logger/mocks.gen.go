@@ -143,6 +143,60 @@ func (_c *MockLogger_Error_Call) RunAndReturn(run func(msg string, args ...any))
 	return _c
 }
 
+// Fatal provides a mock function for the type MockLogger
+func (_mock *MockLogger) Fatal(msg string, args ...any) {
+	if len(args) > 0 {
+		_mock.Called(msg, args)
+	} else {
+		_mock.Called(msg)
+	}
+
+	return
+}
+
+// MockLogger_Fatal_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Fatal'
+type MockLogger_Fatal_Call struct {
+	*mock.Call
+}
+
+// Fatal is a helper method to define mock.On call
+//   - msg string
+//   - args ...any
+func (_e *MockLogger_Expecter) Fatal(msg any, args ...any) *MockLogger_Fatal_Call {
+	return &MockLogger_Fatal_Call{Call: _e.mock.On("Fatal",
+		append([]any{msg}, args...)...)}
+}
+
+func (_c *MockLogger_Fatal_Call) Run(run func(msg string, args ...any)) *MockLogger_Fatal_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 string
+		if args[0] != nil {
+			arg0 = args[0].(string)
+		}
+		var arg1 []any
+		var variadicArgs []any
+		if len(args) > 1 {
+			variadicArgs = args[1].([]any)
+		}
+		arg1 = variadicArgs
+		run(
+			arg0,
+			arg1...,
+		)
+	})
+	return _c
+}
+
+func (_c *MockLogger_Fatal_Call) Return() *MockLogger_Fatal_Call {
+	_c.Call.Return()
+	return _c
+}
+
+func (_c *MockLogger_Fatal_Call) RunAndReturn(run func(msg string, args ...any)) *MockLogger_Fatal_Call {
+	_c.Run(run)
+	return _c
+}
+
 // Info provides a mock function for the type MockLogger
 func (_mock *MockLogger) Info(msg string, args ...any) {
 	if len(args) > 0 {
