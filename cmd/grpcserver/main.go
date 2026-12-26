@@ -122,7 +122,6 @@ func main() {
 		publisher = audit.NewPublisher(logApp, auditors...)
 		metricManager = audit.NewDecorator(serviceManager, publisher)
 	}
-	defer closeAuditorSubscribers(auditors, logApp)
 
 	appContext := &appcontext.AppContext{
 		Logger:     logApp,
