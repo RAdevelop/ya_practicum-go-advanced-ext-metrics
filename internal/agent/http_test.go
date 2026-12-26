@@ -71,6 +71,8 @@ func TestHttpAgent_Update(t *testing.T) {
 		serverSecretKey *string
 		serverCryptoKey *string
 		agentCryptoKey  *string
+		trustedSubnet   *string
+		ip              *string
 	}
 	type want struct {
 		statusCode int
@@ -175,6 +177,36 @@ func TestHttpAgent_Update(t *testing.T) {
 				statusCode: http.StatusOK,
 			},
 		},
+		{
+			name: "TrustedSubnet StatusOK",
+			given: given{
+				metrics: models.Metrics{
+					MType: "counter",
+					ID:    "test",
+					Delta: new(int64(42)),
+				},
+				trustedSubnet: new("127.0.0.0/8"),
+				ip:            new("127.0.0.1"),
+			},
+			want: want{
+				statusCode: http.StatusOK,
+			},
+		},
+		{
+			name: "TrustedSubnet StatusForbidden",
+			given: given{
+				metrics: models.Metrics{
+					MType: "counter",
+					ID:    "test",
+					Delta: new(int64(42)),
+				},
+				trustedSubnet: new("172.16.0.0/12"),
+				ip:            new("127.0.0.1"),
+			},
+			want: want{
+				statusCode: http.StatusForbidden,
+			},
+		},
 	}
 
 	for _, tt := range tests {
@@ -193,6 +225,12 @@ func TestHttpAgent_Update(t *testing.T) {
 				mockConfigProviderServer.EXPECT().CryptoKey().Return(*tt.given.serverCryptoKey)
 			} else {
 				mockConfigProviderServer.EXPECT().CryptoKey().Maybe().Return("")
+			}
+
+			if tt.given.trustedSubnet != nil {
+				mockConfigProviderServer.EXPECT().TrustedSubnet().Return(*tt.given.trustedSubnet)
+			} else {
+				mockConfigProviderServer.EXPECT().TrustedSubnet().Maybe().Return("")
 			}
 
 			privateKey, err := loadPrivateKey(t, mockConfigProviderServer)
@@ -233,6 +271,9 @@ func TestHttpAgent_Update(t *testing.T) {
 			client := resty.New()
 			client.SetBaseURL(mockServer.URL)
 			httpAgent := New(client, mockConfigProviderAgent, pubKey)
+			if tt.given.ip != nil {
+				httpAgent.hostIP = *tt.given.ip
+			}
 
 			resp, err := httpAgent.Update(t.Context(), tt.given.metrics)
 			assert.NoError(t, err)

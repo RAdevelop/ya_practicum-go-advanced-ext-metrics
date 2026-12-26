@@ -22,12 +22,13 @@ func New(metricManager service.MetricManagementAble, appContext *appcontext.AppC
 	metric := NewMetric(metricManager, appContext)
 
 	middlewares := []middleware.Middleware{
+		middleware.WithLogging,
+		middleware.TrustedSubnet, // ← первым: отсекаем недоверенных до всего остального
 		middleware.SignCheck,     // HMAC по сырому телу (шифротексту)
 		middleware.Decrypt,       // RSA-OAEP + AES-GCM → открытый gzip
 		middleware.Decompression, // gzip → JSON
 		middleware.SignAdd,
 		middleware.Compression,
-		middleware.WithLogging,
 	}
 
 	var metricUpdate = middleware.PipeLine(appContext, http.HandlerFunc(metric.Update), middlewares...)

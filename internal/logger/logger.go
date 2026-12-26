@@ -17,6 +17,7 @@ type Logger interface {
 	Info(msg string, args ...any)
 	Warn(msg string, args ...any)
 	Error(msg string, args ...any)
+	Fatal(msg string, args ...any)
 }
 
 func New() Logger {
@@ -42,6 +43,11 @@ func (l *LogMe) Warn(msg string, args ...any) {
 }
 func (l *LogMe) Error(msg string, args ...any) {
 	l.log.Error(msg, l.withFileLine(args...)...)
+}
+
+func (l *LogMe) Fatal(msg string, args ...any) {
+	l.log.Error(msg, l.withFileLine(args...)...)
+	os.Exit(1)
 }
 
 // withFileLine - автоматически находит вызывающий код, игнорируя внутренние пакеты

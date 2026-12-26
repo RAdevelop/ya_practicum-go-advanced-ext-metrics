@@ -21,6 +21,7 @@ type envCfg struct {
 	Key            string `env:"KEY"`
 	RateLimit      *uint  `env:"RATE_LIMIT"`
 	CryptoKey      string `env:"CRYPTO_KEY"`
+	GRPCAddr       string `env:"GRPC_ADDRESS"`
 }
 
 func NewEnv(cfgProvider ConfigProvider) (*Env, error) {
@@ -125,6 +126,16 @@ func (env *Env) CryptoKey() string {
 	}
 	if env.cfgProvider != nil {
 		return env.cfgProvider.CryptoKey()
+	}
+	return ""
+}
+
+func (env *Env) GRPCAddress() string {
+	if v := strings.TrimSpace(env.cfg.GRPCAddr); v != "" {
+		return v
+	}
+	if env.cfgProvider != nil {
+		return env.cfgProvider.GRPCAddress()
 	}
 	return ""
 }

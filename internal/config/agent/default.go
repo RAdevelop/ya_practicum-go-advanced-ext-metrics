@@ -7,6 +7,7 @@ const (
 	SignKey        string = ""
 	RateLimit      uint   = 10
 	CryptoKey      string = ""
+	GRPCAddress    string = ""
 )
 
 type Default struct {
@@ -39,3 +40,5 @@ func (c *Default) RateLimit() uint {
 func (c *Default) CryptoKey() string {
 	return CryptoKey
 }
+
+func (c *Default) GRPCAddress() string { return GRPCAddress }

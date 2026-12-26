@@ -1,6 +1,7 @@
 package server
 
 import (
+	"fmt"
 	"strings"
 	"time"
 
@@ -22,6 +23,8 @@ type envCfg struct {
 	AuditURL              string `env:"AUDIT_URL"`
 	CryptoKey             string `env:"CRYPTO_KEY"`
 	DSN                   string `env:"DATABASE_DSN"`
+	TrustedSubnet         string `env:"TRUSTED_SUBNET"`
+	GRPCAddress           string `env:"GRPC_ADDRESS"`
 }
 
 func NewEnv(cfgProvider ConfigProvider) (*Env, error) {
@@ -41,6 +44,11 @@ func NewEnvWithOptions(opts *env.Options, cfgProvider ConfigProvider) (*Env, err
 
 	if err != nil {
 		return nil, err
+	}
+
+	err = validateCIDR(cfg.TrustedSubnet)
+	if err != nil {
+		return nil, fmt.Errorf("trusted_subnet: %w", err)
 	}
 
 	return &Env{
@@ -139,6 +147,27 @@ func (env *Env) DSN() string {
 	}
 	if env.cfgProvider != nil {
 		return env.cfgProvider.DSN()
+	}
+	return ""
+}
+
+func (env *Env) TrustedSubnet() string {
+
+	if v := strings.TrimSpace(env.cfg.TrustedSubnet); v != "" {
+		return v
+	}
+	if env.cfgProvider != nil {
+		return env.cfgProvider.TrustedSubnet()
+	}
+	return ""
+}
+
+func (env *Env) GRPCAddress() string {
+	if v := strings.TrimSpace(env.cfg.GRPCAddress); v != "" {
+		return v
+	}
+	if env.cfgProvider != nil {
+		return env.cfgProvider.GRPCAddress()
 	}
 	return ""
 }

@@ -9,12 +9,13 @@ import (
 func TestConfig(t *testing.T) {
 
 	type given struct {
-		addressMock        string
-		reportIntervalMock uint
-		pollIntervalMock   uint
-		key                string
-		rateLimit          uint
-		cryptoKey          string
+		address        string
+		reportInterval uint
+		pollInterval   uint
+		key            string
+		rateLimit      uint
+		cryptoKey      string
+		grpcAddress    string
 	}
 
 	type want struct {
@@ -24,6 +25,7 @@ func TestConfig(t *testing.T) {
 		key            string
 		rateLimit      uint
 		cryptoKey      string
+		grpcAddress    string
 	}
 
 	tests := []struct {
@@ -34,11 +36,12 @@ func TestConfig(t *testing.T) {
 		{
 			name: "use empty settings",
 			given: given{
-				addressMock:        "",
-				reportIntervalMock: 0,
-				pollIntervalMock:   0,
-				key:                "",
-				rateLimit:          0,
+				address:        "",
+				reportInterval: 0,
+				pollInterval:   0,
+				key:            "",
+				rateLimit:      0,
+				grpcAddress:    "",
 			},
 			want: want{
 				address:        "",
@@ -46,16 +49,18 @@ func TestConfig(t *testing.T) {
 				pollInterval:   0,
 				key:            "",
 				rateLimit:      0,
+				grpcAddress:    "",
 			},
 		},
 		{
 			name: "use ip address",
 			given: given{
-				addressMock:        "127.0.0.1:9090",
-				reportIntervalMock: 5,
-				pollIntervalMock:   2,
-				key:                "key",
-				rateLimit:          2,
+				address:        "127.0.0.1:9090",
+				reportInterval: 5,
+				pollInterval:   2,
+				key:            "key",
+				rateLimit:      2,
+				grpcAddress:    ":3200",
 			},
 			want: want{
 				address:        "127.0.0.1:9090",
@@ -63,6 +68,7 @@ func TestConfig(t *testing.T) {
 				pollInterval:   2,
 				key:            "key",
 				rateLimit:      2,
+				grpcAddress:    ":3200",
 			},
 		},
 	}
@@ -70,12 +76,13 @@ func TestConfig(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 
 			cfgProvider := NewMockConfigProvider(t)
-			cfgProvider.EXPECT().Address().Return(tt.given.addressMock)
-			cfgProvider.EXPECT().ReportInterval().Return(tt.given.reportIntervalMock)
-			cfgProvider.EXPECT().PollInterval().Return(tt.given.pollIntervalMock)
+			cfgProvider.EXPECT().Address().Return(tt.given.address)
+			cfgProvider.EXPECT().ReportInterval().Return(tt.given.reportInterval)
+			cfgProvider.EXPECT().PollInterval().Return(tt.given.pollInterval)
 			cfgProvider.EXPECT().SignKey().Return(tt.given.key)
 			cfgProvider.EXPECT().RateLimit().Return(tt.given.rateLimit)
 			cfgProvider.EXPECT().CryptoKey().Return(tt.given.cryptoKey)
+			cfgProvider.EXPECT().GRPCAddress().Return(tt.given.grpcAddress)
 
 			agentConfig := New(cfgProvider)
 			assert.Equal(t, tt.want.address, agentConfig.Address())
@@ -84,6 +91,7 @@ func TestConfig(t *testing.T) {
 			assert.Equal(t, tt.want.key, agentConfig.SignKey())
 			assert.Equal(t, tt.want.rateLimit, agentConfig.RateLimit())
 			assert.Equal(t, tt.want.cryptoKey, agentConfig.CryptoKey())
+			assert.Equal(t, tt.want.grpcAddress, agentConfig.GRPCAddress())
 		})
 	}
 }

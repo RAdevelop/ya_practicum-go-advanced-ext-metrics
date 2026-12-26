@@ -12,6 +12,8 @@ const (
 	AuditURL        string = ""
 	CryptoKey       string = ""
 	DSN             string = ""
+	TrustedSubnet   string = ""
+	GRPCAddress     string = ""
 )
 
 type Default struct{}
@@ -54,4 +56,12 @@ func (c *Default) CryptoKey() string {
 
 func (c *Default) DSN() string {
 	return DSN
+}
+
+func (c *Default) TrustedSubnet() string {
+	return TrustedSubnet
+}
+
+func (c *Default) GRPCAddress() string {
+	return GRPCAddress
 }

@@ -14,8 +14,10 @@
 # Binaries
 cmd/agent/main
 cmd/agent/agent
+cmd/grpcagent/grpcagent
 cmd/server/main
 cmd/server/server
+cmd/grpcserver/grpcserver
 cmd/staticlint/staticlint
 cmd/reset/reset
 private

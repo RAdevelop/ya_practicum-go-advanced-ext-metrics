@@ -8,6 +8,7 @@ import (
 	"crypto/rsa"
 	"encoding/json"
 	"io"
+	"net"
 	"net/http"
 	"sync"
 
@@ -33,6 +34,7 @@ type HTTPAgent struct {
 	client *resty.Client
 	config agent.ConfigProvider
 	pubKey *rsa.PublicKey // nil — шифрование выключено
+	hostIP string         // IP хоста агента для заголовка X-Real-IP
 }
 
 // New — конструктор агента. Принимает настроенный resty.Client
@@ -42,6 +44,7 @@ func New(client *resty.Client, config agent.ConfigProvider, pubKey *rsa.PublicKe
 		client: client,
 		config: config,
 		pubKey: pubKey,
+		hostIP: localIP(),
 	}
 }
 
@@ -98,6 +101,10 @@ func (a HTTPAgent) sendPostJSON(ctx context.Context, url string, v any) (*http.R
 		req.SetHeader(headers.EncryptedHeader, headers.EncryptedValue)
 	} else {
 		req.SetHeader("Content-Encoding", "gzip")
+	}
+
+	if a.hostIP != "" {
+		req.SetHeader(headers.RealIPHeader, a.hostIP)
 	}
 
 	// HMAC по финальному телу (шифротексту). SignCheck на сервере читает
@@ -160,4 +167,33 @@ func compress(data []byte) ([]byte, error) {
 	result := make([]byte, buf.Len())
 	copy(result, buf.Bytes())
 	return result, nil
+}
+
+// localIP возвращает IP-адрес хоста агента.
+// Приоритет: первый не-loopback IPv4; иначе loopback IPv4; иначе "".
+func localIP() string {
+	addrs, err := net.InterfaceAddrs()
+	if err != nil {
+		return ""
+	}
+
+	var loopback string
+	for _, addr := range addrs {
+		ipNet, ok := addr.(*net.IPNet)
+		if !ok || ipNet.IP == nil {
+			continue
+		}
+		ip4 := ipNet.IP.To4()
+		if ip4 == nil {
+			continue // IPv6 пропускаем
+		}
+		if ipNet.IP.IsLoopback() {
+			if loopback == "" {
+				loopback = ip4.String()
+			}
+			continue
+		}
+		return ip4.String()
+	}
+	return loopback
 }

@@ -27,6 +27,8 @@ type jsonCfg struct {
 	AuditURL              *string `json:"audit_url"`
 	CryptoKey             *string `json:"crypto_key"`
 	DSN                   *string `json:"database_dsn"`
+	TrustedSubnet         *string `json:"trusted_subnet"`
+	GRPCAddress           *string `json:"grpc_address"`
 }
 
 // NewJSON создаёт слой JSON-конфигурации.
@@ -166,6 +168,30 @@ func (c *JSONConf) DSN() string {
 	return ""
 }
 
+func (c *JSONConf) TrustedSubnet() string {
+	if c.cfg.TrustedSubnet != nil {
+		if v := strings.TrimSpace(*c.cfg.TrustedSubnet); v != "" {
+			return v
+		}
+	}
+	if c.cfgProvider != nil {
+		return c.cfgProvider.TrustedSubnet()
+	}
+	return ""
+}
+
+func (c *JSONConf) GRPCAddress() string {
+	if c.cfg.GRPCAddress != nil {
+		if v := strings.TrimSpace(*c.cfg.GRPCAddress); v != "" {
+			return v
+		}
+	}
+	if c.cfgProvider != nil {
+		return c.cfgProvider.GRPCAddress()
+	}
+	return ""
+}
+
 const maxConfigSize = 512 * 1024 // 512 KiB
 
 func loadJSON(path string, cfg *jsonCfg) (err error) {
@@ -203,6 +229,11 @@ func loadJSON(path string, cfg *jsonCfg) (err error) {
 func (c *JSONConf) validate() error {
 	if _, err := intervalDuration(c.cfg.MetricStoreInterval); err != nil {
 		return fmt.Errorf("store_interval: %w", err)
+	}
+	if c.cfg.TrustedSubnet != nil {
+		if err := validateCIDR(*c.cfg.TrustedSubnet); err != nil {
+			return fmt.Errorf("trusted_subnet: %w", err)
+		}
 	}
 	return nil
 }

@@ -24,6 +24,7 @@ type jsonCfg struct {
 	Key            *string `json:"key"`
 	RateLimit      *uint   `json:"rate_limit"`
 	CryptoKey      *string `json:"crypto_key"`
+	GRPCAddr       *string `json:"grpc_address"`
 }
 
 // NewJSON создаёт слой JSON-конфигурации.
@@ -111,6 +112,18 @@ func (c *JSONConf) CryptoKey() string {
 	}
 	if c.cfgProvider != nil {
 		return c.cfgProvider.CryptoKey()
+	}
+	return ""
+}
+
+func (c *JSONConf) GRPCAddress() string {
+	if c.cfg.GRPCAddr != nil {
+		if v := strings.TrimSpace(*c.cfg.GRPCAddr); v != "" {
+			return v
+		}
+	}
+	if c.cfgProvider != nil {
+		return c.cfgProvider.GRPCAddress()
 	}
 	return ""
 }

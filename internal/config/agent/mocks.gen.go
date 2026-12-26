@@ -123,6 +123,50 @@ func (_c *MockConfigProvider_CryptoKey_Call) RunAndReturn(run func() string) *Mo
 	return _c
 }
 
+// GRPCAddress provides a mock function for the type MockConfigProvider
+func (_mock *MockConfigProvider) GRPCAddress() string {
+	ret := _mock.Called()
+
+	if len(ret) == 0 {
+		panic("no return value specified for GRPCAddress")
+	}
+
+	var r0 string
+	if returnFunc, ok := ret.Get(0).(func() string); ok {
+		r0 = returnFunc()
+	} else {
+		r0 = ret.Get(0).(string)
+	}
+	return r0
+}
+
+// MockConfigProvider_GRPCAddress_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GRPCAddress'
+type MockConfigProvider_GRPCAddress_Call struct {
+	*mock.Call
+}
+
+// GRPCAddress is a helper method to define mock.On call
+func (_e *MockConfigProvider_Expecter) GRPCAddress() *MockConfigProvider_GRPCAddress_Call {
+	return &MockConfigProvider_GRPCAddress_Call{Call: _e.mock.On("GRPCAddress")}
+}
+
+func (_c *MockConfigProvider_GRPCAddress_Call) Run(run func()) *MockConfigProvider_GRPCAddress_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run()
+	})
+	return _c
+}
+
+func (_c *MockConfigProvider_GRPCAddress_Call) Return(s string) *MockConfigProvider_GRPCAddress_Call {
+	_c.Call.Return(s)
+	return _c
+}
+
+func (_c *MockConfigProvider_GRPCAddress_Call) RunAndReturn(run func() string) *MockConfigProvider_GRPCAddress_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // PollInterval provides a mock function for the type MockConfigProvider
 func (_mock *MockConfigProvider) PollInterval() uint {
 	ret := _mock.Called()
